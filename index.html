@@ -7,6 +7,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="PokéStock">
+    <link rel="apple-touch-icon" href="./icon-512.png">
+    <link rel="icon" type="image/png" href="./icon-512.png">
     <link rel="manifest" href="./manifest.json">
     <title>PokéStock - Inventaire & Vente Pokémon</title>
     <!-- Tailwind CSS -->
@@ -192,11 +194,178 @@
                         <span class="text-left leading-tight">Sauvegarde<br>& Upload</span>
                     </button>
                 </div>
+
+                <!-- Tuile pleine largeur : Installation & Tuto -->
+                <button type="button" onclick="openInstallTutorialModal()" class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-red-600/20 via-slate-900 to-emerald-600/20 hover:from-red-600/30 hover:to-emerald-600/30 border border-red-500/45 text-xs font-extrabold text-white flex items-center justify-between transition active:scale-[0.98] shadow-lg">
+                    <span class="flex items-center gap-2.5">
+                        <i class="fa-solid fa-mobile-screen-button text-red-400 text-sm"></i>
+                        <span>Installation & Tuto</span>
+                    </span>
+                    <span class="text-[10px] font-bold text-slate-300 flex items-center gap-1.5">
+                        <span>Android • Apple • Cloud</span>
+                        <i class="fa-solid fa-chevron-right text-[9px] text-red-400"></i>
+                    </span>
+                </button>
             </div>
         </div>
 
         <div class="h-2"></div>
     </section>
+
+    <!-- ==================== MODALE TUTORIEL INSTALLATION & SAUVEGARDE ==================== -->
+    <div id="install-tutorial-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden flex-col">
+        <div class="max-w-md mx-auto w-full h-full bg-[#0b0f19] flex flex-col border-x border-slate-800">
+            <!-- Header -->
+            <div class="sticky top-0 z-10 p-3.5 border-b border-slate-800 bg-[#0b0f19]/95 backdrop-blur-md flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <button type="button" onclick="closeInstallTutorialModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold flex items-center gap-1.5 shrink-0 active:scale-95 transition">
+                        <i class="fa-solid fa-arrow-left text-red-400"></i>
+                        <span>Retour</span>
+                    </button>
+                    <div class="min-w-0">
+                        <h3 class="text-sm font-extrabold text-white truncate">Installation & Guide</h3>
+                        <p class="text-[11px] text-slate-400 truncate">Installer l'app et sauvegarder ses cartes</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3 Sous-menus : Android | Apple | Sauvegarde -->
+            <div class="px-3.5 pt-3">
+                <div class="grid grid-cols-3 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                    <button type="button" id="tuto-tab-android" onclick="setInstallTutorialTab('android')" class="py-2 px-2 rounded-lg text-[11px] font-extrabold bg-emerald-600 text-white shadow transition flex items-center justify-center gap-1.5">
+                        <i class="fa-brands fa-android"></i>
+                        <span>Android</span>
+                    </button>
+                    <button type="button" id="tuto-tab-apple" onclick="setInstallTutorialTab('apple')" class="py-2 px-2 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5">
+                        <i class="fa-brands fa-apple"></i>
+                        <span>Apple</span>
+                    </button>
+                    <button type="button" id="tuto-tab-backup" onclick="setInstallTutorialTab('backup')" class="py-2 px-2 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                        <span>Sauvegarde</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Contenu scrollable des 3 sous-menus -->
+            <div id="install-tutorial-content" class="flex-1 overflow-y-auto p-3.5 space-y-3">
+                <!-- Sous-menu 1 : Android -->
+                <div id="tuto-panel-android" class="space-y-3">
+                    <div class="bg-emerald-950/30 border border-emerald-500/35 rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-lg shrink-0">
+                                <i class="fa-brands fa-android"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-black text-white">Installer sur Android</h4>
+                                <p class="text-[11px] text-emerald-300">Via Google Chrome • 100% Gratuit</p>
+                            </div>
+                        </div>
+
+                        <ol class="space-y-2.5 text-xs text-slate-200">
+                            <li class="flex items-start gap-2.5 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800/80">
+                                <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">1</span>
+                                <span>Ouvre le lien dans <strong>Google Chrome</strong> :<br><span class="text-emerald-400 font-mono text-[11px] break-all">pokestock-tcg.github.io/app/</span></span>
+                            </li>
+                            <li class="flex items-start gap-2.5 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800/80">
+                                <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">2</span>
+                                <span>Appuie sur les <strong>3 petits points ⋮</strong> tout en haut à droite du navigateur.</span>
+                            </li>
+                            <li class="flex items-start gap-2.5 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800/80">
+                                <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">3</span>
+                                <span>Appuie sur <strong>« Installer l'application »</strong> (ou <em>« Ajouter à l'écran d'accueil »</em>).</span>
+                            </li>
+                            <li class="flex items-start gap-2.5 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800/80">
+                                <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">4</span>
+                                <span>Valide : l'icône <strong>PokéStock</strong> apparaît sur ton écran d'accueil et s'ouvre en plein écran comme une vraie appli.</span>
+                            </li>
+                        </ol>
+                    </div>
+                </div>
+
+                <!-- Sous-menu 2 : Apple (iPhone / iPad) -->
+                <div id="tuto-panel-apple" class="hidden space-y-3">
+                    <div class="bg-blue-950/30 border border-blue-500/35 rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-blue-500/20 text-blue-400 flex items-center justify-center text-lg shrink-0">
+                                <i class="fa-brands fa-apple"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-black text-white">Installer sur iPhone / iPad</h4>
+                                <p class="text-[11px] text-blue-300">Via Safari uniquement • 100% Gratuit</p>
+                            </div>
+                        </div>
+
+                        <ol class="space-y-2.5 text-xs text-slate-200">
+                            <li class="flex items-start gap-2.5 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800/80">
+                                <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">1</span>
+                                <span>Ouvre le lien dans <strong>Safari</strong> <em>(obligatoire sur iOS)</em> :<br><span class="text-blue-400 font-mono text-[11px] break-all">pokestock-tcg.github.io/app/</span></span>
+                            </li>
+                            <li class="flex items-start gap-2.5 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800/80">
+                                <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">2</span>
+                                <span>Appuie sur le bouton <strong>Partager</strong> en bas au centre (le carré avec une flèche vers le haut <i class="fa-solid fa-arrow-up-from-bracket text-blue-400"></i>).</span>
+                            </li>
+                            <li class="flex items-start gap-2.5 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800/80">
+                                <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">3</span>
+                                <span>Fais défiler le menu vers le bas et appuie sur <strong>« Sur l'écran d'accueil »</strong> <i class="fa-regular fa-square-plus text-blue-400"></i>.</span>
+                            </li>
+                            <li class="flex items-start gap-2.5 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800/80">
+                                <span class="w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] font-black flex items-center justify-center shrink-0 mt-0.5">4</span>
+                                <span>Appuie sur <strong>Ajouter</strong> en haut à droite : l'icône <strong>PokéStock</strong> s'installe sur ton écran d'accueil.</span>
+                            </li>
+                        </ol>
+                    </div>
+                </div>
+
+                <!-- Sous-menu 3 : Sauvegarde & Échanges -->
+                <div id="tuto-panel-backup" class="hidden space-y-3">
+                    <div class="bg-indigo-950/35 border border-indigo-500/35 rounded-2xl p-4 space-y-2.5">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-indigo-500/20 text-indigo-400 flex items-center justify-center text-base shrink-0">
+                                <i class="fa-solid fa-cloud"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-black text-white">1. Compte Cloud en ligne</h4>
+                                <p class="text-[11px] text-indigo-300">Synchronisation automatique multi-appareils</p>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Appuie sur <strong>« Connexion Cloud »</strong> en haut à gauche de l'accueil (via <strong>Google</strong> ou <strong>E-mail</strong>) pour enregistrer ta collection en ligne et la retrouver automatiquement sur n'importe quel téléphone ou PC.
+                        </p>
+                        <button type="button" onclick="closeInstallTutorialModal(); openAccountModal();" class="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition active:scale-95">
+                            <i class="fa-solid fa-user-circle"></i>
+                            <span>Ouvrir la Connexion Cloud</span>
+                        </button>
+                    </div>
+
+                    <div class="bg-amber-950/30 border border-amber-500/35 rounded-2xl p-4 space-y-2.5">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-base shrink-0">
+                                <i class="fa-solid fa-file-export"></i>
+                            </div>
+                            <div>
+                                <h4 class="text-sm font-black text-white">2. Sauvegarde fichier (.JSON)</h4>
+                                <p class="text-[11px] text-amber-300">Export manuel & transfert hors-ligne</p>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Tu peux aussi télécharger une copie de sécurité de ton stock et de tes amis en fichier <strong>.JSON</strong> ou <strong>Excel (.XLSX)</strong> à tout moment.
+                        </p>
+                        <button type="button" onclick="closeInstallTutorialModal(); openBackupModal();" class="w-full py-2.5 px-3 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-extrabold flex items-center justify-center gap-2 transition active:scale-95">
+                            <i class="fa-solid fa-cloud-arrow-up"></i>
+                            <span>Ouvrir Sauvegarde & Upload</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bouton Partager le lien de l'app -->
+                <button type="button" onclick="copyAppInstallLink()" class="w-full py-3 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-extrabold flex items-center justify-center gap-2 transition active:scale-95">
+                    <i class="fa-regular fa-copy text-emerald-400"></i>
+                    <span>Copier le lien de l'application</span>
+                </button>
+            </div>
+        </div>
+    </div>
 
     <!-- ==================== MODALE COMPTE CLOUD EN LIGNE (CONNEXION / INSCRIPTION) ==================== -->
     <div id="account-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden items-end sm:items-center justify-center p-3">
@@ -954,6 +1123,7 @@
         // Gestion du bouton / geste Retour natif du téléphone
         window.addEventListener('popstate', () => {
             const zoomModal = document.getElementById('zoom-modal');
+            const installTutoModal = document.getElementById('install-tutorial-modal');
             const accountModal = document.getElementById('account-modal');
             const backupModal = document.getElementById('backup-modal');
             const friendGalleryModal = document.getElementById('friend-gallery-modal');
@@ -969,6 +1139,9 @@
             if (!zoomModal.classList.contains('hidden')) {
                 zoomModal.classList.add('hidden');
                 zoomModal.classList.remove('flex');
+            } else if (installTutoModal && !installTutoModal.classList.contains('hidden')) {
+                installTutoModal.classList.add('hidden');
+                installTutoModal.classList.remove('flex');
             } else if (accountModal && !accountModal.classList.contains('hidden')) {
                 accountModal.classList.add('hidden');
                 accountModal.classList.remove('flex');
@@ -1005,6 +1178,65 @@
                 updateHomeStats();
             }
         });
+
+        function openInstallTutorialModal() {
+            pushMobileBackState();
+            const modal = document.getElementById('install-tutorial-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+            setInstallTutorialTab(isIOS ? 'apple' : 'android');
+        }
+
+        function closeInstallTutorialModal() {
+            const modal = document.getElementById('install-tutorial-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function setInstallTutorialTab(tab) {
+            const tabs = {
+                android: {
+                    btn: document.getElementById('tuto-tab-android'),
+                    panel: document.getElementById('tuto-panel-android'),
+                    activeClass: "py-2 px-2 rounded-lg text-[11px] font-extrabold bg-emerald-600 text-white shadow transition flex items-center justify-center gap-1.5"
+                },
+                apple: {
+                    btn: document.getElementById('tuto-tab-apple'),
+                    panel: document.getElementById('tuto-panel-apple'),
+                    activeClass: "py-2 px-2 rounded-lg text-[11px] font-extrabold bg-blue-600 text-white shadow transition flex items-center justify-center gap-1.5"
+                },
+                backup: {
+                    btn: document.getElementById('tuto-tab-backup'),
+                    panel: document.getElementById('tuto-panel-backup'),
+                    activeClass: "py-2 px-2 rounded-lg text-[11px] font-extrabold bg-amber-600 text-white shadow transition flex items-center justify-center gap-1.5"
+                }
+            };
+            const inactiveClass = "py-2 px-2 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5";
+
+            Object.entries(tabs).forEach(([key, cfg]) => {
+                if (cfg.btn) cfg.btn.className = key === tab ? cfg.activeClass : inactiveClass;
+                if (cfg.panel) {
+                    if (key === tab) cfg.panel.classList.remove('hidden');
+                    else cfg.panel.classList.add('hidden');
+                }
+            });
+        }
+
+        function copyAppInstallLink() {
+            const appUrl = 'https://pokestock-tcg.github.io/app/';
+            const textarea = document.createElement('textarea');
+            textarea.value = appUrl;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast("Lien de l'application copié !", "success");
+            } catch (e) {}
+            document.body.removeChild(textarea);
+        }
 
         function openAccountModal() {
             pushMobileBackState();
