@@ -15,6 +15,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome pour les icônes -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Flag Icons (vrais drapeaux SVG compatibles PC Windows, Android & iPhone) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.2.3/css/flag-icons.min.css">
     <!-- ExcelJS pour l'export .XLSX avec tableaux Excel structurés -->
     <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
     <!-- Google Font Inter -->
@@ -71,16 +73,15 @@
     <section id="home-screen" class="flex-1 flex flex-col justify-between p-5 min-h-screen relative overflow-hidden">
         <!-- Halo lumineux d'arrière-plan -->
         <div class="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full bg-red-600/15 blur-3xl"></div>
-        <div class="pointer-events-none absolute bottom-10 -right-16 w-64 h-64 rounded-full bg-emerald-500/10 blur-3xl"></div>
 
-        <!-- En-tête discret -->
-        <div class="flex items-center justify-between pt-1 relative z-10">
-            <button type="button" onclick="openAccountModal()" id="home-account-btn" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-900/90 hover:bg-slate-800 text-indigo-300 border border-indigo-500/35 font-bold flex items-center gap-1.5 transition active:scale-95">
+        <!-- Barre du haut : Connexion Cloud à gauche | Base FR • JAP • COR • EN à droite -->
+        <div class="flex items-center justify-between gap-2 relative z-10 w-full">
+            <button type="button" id="home-account-btn" onclick="openAccountModal()" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-900/90 hover:bg-slate-800 text-indigo-300 border border-indigo-500/35 font-bold flex items-center gap-1.5 transition active:scale-95">
                 <i class="fa-solid fa-user-circle text-indigo-400"></i>
-                <span id="home-account-label">Compte Cloud</span>
+                <span id="home-account-label">Connexion Cloud</span>
             </button>
             <span id="home-api-badge" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-900/90 text-emerald-400 border border-emerald-500/30 font-semibold">
-                <i class="fa-solid fa-circle text-[7px] mr-1 align-middle"></i>Base FR
+                <i class="fa-solid fa-circle text-[7px] mr-1 align-middle"></i>Base FR • JAP • COR • EN
             </span>
         </div>
 
@@ -167,7 +168,7 @@
 
             <!-- Description replacée sous la Pokéball -->
             <p class="text-xs text-slate-400 max-w-[270px] leading-relaxed mb-4">
-                Trie tes séries à toute vitesse et génère ton listing Excel prêt pour la vente.
+                Trie tes séries FR, JAP, COR et EN à toute vitesse et génère ton listing Excel.
             </p>
 
             <!-- Boutons d'actions secondaires remontés -->
@@ -432,9 +433,9 @@
         </div>
     </div>
 
-    <!-- ==================== ÉCRAN 2 : INTERFACE DE TRI RAPIDE (DESIGN ORIGINAL) ==================== -->
+    <!-- ==================== ÉCRAN 2 : INTERFACE DE TRI RAPIDE (MULTILINGUE FR / JAP / COR / EN) ==================== -->
     <div id="sorting-screen" class="hidden flex-1 flex flex-col">
-        <!-- HEADER : Liste | Accueil (203 séries FR prêtes) | Excel -->
+        <!-- HEADER : Liste | Accueil | Excel -->
         <header class="sticky top-0 z-30 bg-[#0b0f19]/95 backdrop-blur-md border-b border-slate-800/90 p-3">
             <div class="grid grid-cols-3 gap-2 items-center">
                 <button type="button" onclick="openListModal()" class="h-11 px-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700/90 text-slate-200 text-xs font-extrabold flex items-center justify-center gap-1.5 active:scale-95 transition shadow">
@@ -453,15 +454,35 @@
                     <span>Excel</span>
                 </button>
             </div>
+
+            <!-- Barre des 4 drapeaux en haut de l'écran de tri -->
+            <div class="grid grid-cols-4 gap-1.5 bg-slate-950/95 p-1 rounded-xl border border-slate-800/90 mt-2">
+                <button type="button" data-lang="fr" onclick="selectSortingLanguage('fr')" class="lang-btn py-1.5 px-1 rounded-lg text-[11px] font-extrabold bg-blue-600 text-white shadow transition flex items-center justify-center gap-1.5">
+                    <span class="fi fi-fr rounded-[2px] shadow-xs"></span>
+                    <span>FR</span>
+                </button>
+                <button type="button" data-lang="ja" onclick="selectSortingLanguage('ja')" class="lang-btn py-1.5 px-1 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5">
+                    <span class="fi fi-jp rounded-[2px] shadow-xs"></span>
+                    <span>JAP</span>
+                </button>
+                <button type="button" data-lang="ko" onclick="selectSortingLanguage('ko')" class="lang-btn py-1.5 px-1 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5">
+                    <span class="fi fi-kr rounded-[2px] shadow-xs"></span>
+                    <span>COR</span>
+                </button>
+                <button type="button" data-lang="en" onclick="selectSortingLanguage('en')" class="lang-btn py-1.5 px-1 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5">
+                    <span class="fi fi-gb rounded-[2px] shadow-xs"></span>
+                    <span>EN</span>
+                </button>
+            </div>
         </header>
 
         <!-- ZONE PRINCIPALE -->
         <main class="flex-1 flex flex-col justify-between p-3 gap-2.5 overflow-y-auto">
-            <!-- Bloc COLLECTION -->
-            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-2.5 space-y-1.5">
+            <!-- Bloc LANGUE & COLLECTION -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-2.5 space-y-2">
                 <div class="flex items-center justify-between px-0.5">
-                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-blue-400 flex items-center gap-1.5">
-                        <i class="fa-solid fa-folder-open text-[9px]"></i> Collection
+                    <span id="collection-lang-label" class="text-[10px] font-extrabold uppercase tracking-wider text-blue-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-folder-open text-[9px]"></i> Collection <span class="fi fi-fr rounded-[2px]"></span> FR
                     </span>
                     <button type="button" onclick="toggleSetSearchBar()" class="text-[10px] font-bold text-slate-400 hover:text-white flex items-center gap-1 transition">
                         <i class="fa-solid fa-magnifying-glass text-[9px]"></i> Filtrer
@@ -471,7 +492,7 @@
                     <option value="sv08">Chargement des collections...</option>
                 </select>
                 <div id="set-search-bar" class="hidden pt-1">
-                    <input id="set-search-input" type="text" oninput="filterCollectionsDropdown()" placeholder="Filtrer les 203 séries (ex: Règne Delta, 151, XY...)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500">
+                    <input id="set-search-input" type="text" oninput="filterCollectionsDropdown()" placeholder="Filtrer les séries (ex: 151, SV8, Terastal, XY...)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500">
                 </div>
             </div>
 
@@ -595,10 +616,10 @@
                     <i class="fa-solid fa-chevron-right text-[11px]"></i>
                 </button>
             </div>
-            <button type="button" onclick="confirmCommitSession()" id="btn-commit-session" class="w-full py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-500 border border-amber-500 text-xs font-extrabold text-white flex items-center justify-center gap-2 shadow-lg shadow-amber-950/40 active:scale-[0.98] transition">
-                <i class="fa-solid fa-circle-plus"></i>
-                <span>Valider l'ajout au stock</span>
-                <span id="session-draft-badge" class="hidden bg-white text-amber-700 text-[10px] font-black px-2 py-0.2 rounded-full">0</span>
+            <button type="button" onclick="confirmCommitSession()" id="btn-commit-session" class="w-full py-2.5 px-3 rounded-xl bg-amber-600 hover:bg-amber-500 border border-amber-500 text-[11px] font-extrabold text-white flex items-center justify-center gap-1.5 shadow-lg shadow-amber-950/40 active:scale-[0.98] transition text-center leading-tight">
+                <i class="fa-solid fa-circle-plus shrink-0"></i>
+                <span>Valider l'ajout de l'ensemble des cartes au stock</span>
+                <span id="session-draft-badge" class="hidden bg-white text-amber-700 text-[10px] font-black px-2 py-0.2 rounded-full shrink-0">0</span>
             </button>
         </footer>
     </div>
@@ -647,7 +668,7 @@
             <div class="p-3 border-b border-slate-800 flex gap-2 bg-slate-900/50">
                 <div class="relative flex-1">
                     <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
-                    <input id="stock-search-input" type="text" oninput="renderStockList()" placeholder="Chercher Pokémon ou numéro..." class="w-full bg-slate-950 border border-slate-700 rounded-xl pl-8 pr-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500">
+                    <input id="stock-search-input" type="text" oninput="renderStockList()" placeholder="Chercher Pokémon, langue ou n°..." class="w-full bg-slate-950 border border-slate-700 rounded-xl pl-8 pr-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500">
                 </div>
                 <select id="stock-filter-set" onchange="renderStockList()" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-slate-300 focus:outline-none max-w-[130px]">
                     <option value="ALL">Toutes collections</option>
@@ -1071,31 +1092,53 @@
     <script>
         const STORAGE_KEY = 'pokestock_inventory_v1';
         const LAST_SET_KEY = 'pokestock_last_set_v1';
-        const TCGDEX_API_BASE = 'https://api.tcgdex.net/v2/fr';
+        const LAST_LANG_KEY = 'pokestock_last_lang_v1';
+        const TCGDEX_API_ROOT = 'https://api.tcgdex.net/v2';
 
-        const FALLBACK_COLLECTIONS = [
-            { id: 'sv08', name: 'Étincelles Déferlantes (SV08)', total: 191, logo: '', releaseDate: '2024-11-08' },
-            { id: 'sv07', name: 'Couronne Stellaire (SV07)', total: 142, logo: '', releaseDate: '2024-09-13' },
-            { id: 'sv06.5', name: 'Fable Nébuleuse (SV6.5)', total: 64, logo: '', releaseDate: '2024-08-02' },
-            { id: 'sv06', name: 'Mascarade Crépusculaire (SV06)', total: 167, logo: '', releaseDate: '2024-05-24' },
-            { id: 'sv05', name: 'Forces Temporelles (SV05)', total: 162, logo: '', releaseDate: '2024-03-22' },
-            { id: 'sv04.5', name: 'Destinées de Paldea (SV4.5)', total: 91, logo: '', releaseDate: '2024-01-26' },
-            { id: 'sv04', name: 'Faille Paradoxe (SV04)', total: 182, logo: '', releaseDate: '2023-11-03' },
-            { id: 'sv03.5', name: 'Écarlate et Violet - 151 (MEW)', total: 165, logo: '', releaseDate: '2023-09-22' },
-            { id: 'sv03', name: 'Flammes Obsidiennes (SV03)', total: 197, logo: '', releaseDate: '2023-08-11' },
-            { id: 'sv02', name: 'Évolutions à Paldea (SV02)', total: 193, logo: '', releaseDate: '2023-06-09' },
-            { id: 'sv01', name: 'Écarlate et Violet (SV01)', total: 198, logo: '', releaseDate: '2023-03-31' },
-            { id: 'swsh12.5', name: 'Zénith Suprême (CRZ)', total: 159, logo: '', releaseDate: '2023-01-20' },
-            { id: 'swsh12', name: 'Tempête Argentée (SIT)', total: 195, logo: '', releaseDate: '2022-11-11' },
-            { id: 'swsh11', name: 'Origine Perdue (LOR)', total: 196, logo: '', releaseDate: '2022-09-09' },
-            { id: 'swsh10', name: 'Astres Radieux (ASR)', total: 189, logo: '', releaseDate: '2022-05-27' },
-            { id: 'swsh9', name: 'Stars Étincelantes (BRS)', total: 172, logo: '', releaseDate: '2022-02-25' },
-            { id: 'swsh8', name: 'Poing de Fusion (FST)', total: 264, logo: '', releaseDate: '2021-11-12' },
-            { id: 'swsh7', name: 'Évolution Céleste (EVS)', total: 203, logo: '', releaseDate: '2021-08-27' },
-            { id: 'base1', name: 'Set de Base (Wizards)', total: 102, logo: '', releaseDate: '1999-11-18' }
-        ];
+        const LANG_META = {
+            fr: { code: 'fr', fi: 'fi-fr', short: 'FR', label: 'Français', flag: '🇫🇷', badgeClass: 'bg-blue-950 text-blue-300 border-blue-700/60' },
+            ja: { code: 'ja', fi: 'fi-jp', short: 'JAP', label: 'Japonais', flag: '🇯🇵', badgeClass: 'bg-red-950 text-red-300 border-red-700/60' },
+            ko: { code: 'ko', fi: 'fi-kr', short: 'COR', label: 'Coréen', flag: '🇰🇷', badgeClass: 'bg-purple-950 text-purple-300 border-purple-700/60' },
+            en: { code: 'en', fi: 'fi-gb', short: 'EN', label: 'Anglais', flag: '🇬🇧', badgeClass: 'bg-amber-950 text-amber-300 border-amber-700/60' }
+        };
 
-        let collections = [...FALLBACK_COLLECTIONS];
+        const FALLBACK_COLLECTIONS_BY_LANG = {
+            fr: [
+                { id: 'sv08', name: 'Étincelles Déferlantes (SV08)', officialTotal: 191, total: 252, logo: '', releaseDate: '2024-11-08' },
+                { id: 'sv07', name: 'Couronne Stellaire (SV07)', officialTotal: 142, total: 175, logo: '', releaseDate: '2024-09-13' },
+                { id: 'sv06.5', name: 'Fable Nébuleuse (SV6.5)', officialTotal: 64, total: 99, logo: '', releaseDate: '2024-08-02' },
+                { id: 'sv06', name: 'Mascarade Crépusculaire (SV06)', officialTotal: 167, total: 226, logo: '', releaseDate: '2024-05-24' },
+                { id: 'sv05', name: 'Forces Temporelles (SV05)', officialTotal: 162, total: 218, logo: '', releaseDate: '2024-03-22' },
+                { id: 'sv04.5', name: 'Destinées de Paldea (SV4.5)', officialTotal: 91, total: 245, logo: '', releaseDate: '2024-01-26' },
+                { id: 'sv03.5', name: 'Écarlate et Violet - 151 (MEW)', officialTotal: 165, total: 207, logo: '', releaseDate: '2023-09-22' },
+                { id: 'base1', name: 'Set de Base (Wizards)', officialTotal: 102, total: 102, logo: '', releaseDate: '1999-11-18' }
+            ],
+            ja: [
+                { id: 'sv8a', name: 'Terastal Festival ex (SV8a)', officialTotal: 187, total: 237, logo: '', releaseDate: '2024-12-06' },
+                { id: 'sv8', name: 'Super Electric Breaker (SV8)', officialTotal: 106, total: 136, logo: '', releaseDate: '2024-10-18' },
+                { id: 'sv2a', name: 'Pokémon Card 151 (SV2a)', officialTotal: 165, total: 210, logo: '', releaseDate: '2023-06-16' }
+            ],
+            ko: [
+                { id: 'sv8a', name: '테라스탈 페스티벌 ex (SV8a)', officialTotal: 187, total: 237, logo: '', releaseDate: '2025-01-10' },
+                { id: 'sv8', name: '초전 브레이커 (SV8)', officialTotal: 106, total: 136, logo: '', releaseDate: '2024-11-15' },
+                { id: 'sv2a', name: '포켓몬 카드 151 (SV2a)', officialTotal: 165, total: 210, logo: '', releaseDate: '2023-07-21' }
+            ],
+            en: [
+                { id: 'sv08', name: 'Surging Sparks (SV08)', officialTotal: 191, total: 252, logo: '', releaseDate: '2024-11-08' },
+                { id: 'sv07', name: 'Stellar Crown (SV07)', officialTotal: 142, total: 175, logo: '', releaseDate: '2024-09-13' },
+                { id: 'sv03.5', name: 'Scarlet & Violet - 151 (MEW)', officialTotal: 165, total: 207, logo: '', releaseDate: '2023-09-22' },
+                { id: 'base1', name: 'Base Set', officialTotal: 102, total: 102, logo: '', releaseDate: '1999-01-09' }
+            ]
+        };
+
+        let currentLang = 'fr';
+        let collectionsByLang = {
+            fr: [...FALLBACK_COLLECTIONS_BY_LANG.fr],
+            ja: [...FALLBACK_COLLECTIONS_BY_LANG.ja],
+            ko: [...FALLBACK_COLLECTIONS_BY_LANG.ko],
+            en: [...FALLBACK_COLLECTIONS_BY_LANG.en]
+        };
+        let collections = collectionsByLang.fr;
         let currentSetId = 'sv08';
         let currentCardNumber = 1;
         let currentVariant = 'Normal';
@@ -1111,13 +1154,28 @@
         let homeCardsStatMode = 'total'; // 'total' -> 'collection' -> 'trade'
         let valueModalTab = 'total';
         let galleryModalTab = 'total';
+
+        function getLangInfo(langCode) {
+            return LANG_META[langCode] || LANG_META.fr;
+        }
+
+        function getLangBadgeHtml(langCode) {
+            const info = getLangInfo(langCode || 'fr');
+            return `<span class="text-[9.5px] font-extrabold px-1.5 py-0.2 rounded border inline-flex items-center gap-1 ${info.badgeClass}"><span class="fi ${info.fi} rounded-[1px]"></span>${info.short}</span>`;
+        }
+
         window.addEventListener('DOMContentLoaded', async () => {
             document.getElementById('home-screen').classList.remove('hidden');
             document.getElementById('sorting-screen').classList.add('hidden');
             loadPermanentStockFromStorage();
             updateHomeStats();
             updateGlobalCounters();
-            await initCollections();
+            const savedLang = localStorage.getItem(LAST_LANG_KEY);
+            if (savedLang && LANG_META[savedLang]) {
+                currentLang = savedLang;
+            }
+            updateLanguageButtonsUI();
+            await initCollections(currentLang);
         });
 
         // Gestion du bouton / geste Retour natif du téléphone
@@ -1310,7 +1368,7 @@
             const totalUnits = items.reduce((acc, item) => acc + item.qty, 0);
             const collectionUnits = items.filter(item => item.qty >= 1).length;
             const tradeUnits = items.filter(item => item.qty >= 2).reduce((acc, item) => acc + (item.qty - 1), 0);
-            const uniqueSets = new Set(items.map(item => item.setId));
+            const uniqueSets = new Set(items.map(item => `${item.lang || 'fr'}_${item.setId}`));
 
             const { totalValue, collectionValue, tradeValue, hasAnyPrice } = computePortfolioValues();
 
@@ -1366,7 +1424,13 @@
         function loadPermanentStockFromStorage() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
-                if (raw) permanentStock = JSON.parse(raw) || {};
+                if (raw) {
+                    const parsed = JSON.parse(raw) || {};
+                    Object.values(parsed).forEach(item => {
+                        if (item && !item.lang) item.lang = 'fr';
+                    });
+                    permanentStock = parsed;
+                }
             } catch (e) {
                 permanentStock = {};
             }
@@ -1383,11 +1447,48 @@
             }
         }
 
-        // -------------------- COLLECTIONS (API TCGdex) --------------------
-        async function initCollections() {
-            const homeBadge = document.getElementById('home-api-badge');
+        // -------------------- LANGUES & COLLECTIONS (API TCGdex FR / JAP / COR / EN) --------------------
+        function updateLanguageButtonsUI() {
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                if (btn.dataset.lang === currentLang) {
+                    btn.className = "lang-btn py-1.5 px-1 rounded-lg text-[11px] font-extrabold bg-blue-600 text-white shadow transition flex items-center justify-center gap-1.5";
+                } else {
+                    btn.className = "lang-btn py-1.5 px-1 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5";
+                }
+            });
+            const labelEl = document.getElementById('collection-lang-label');
+            const info = getLangInfo(currentLang);
+            if (labelEl) {
+                labelEl.innerHTML = `<i class="fa-solid fa-folder-open text-[9px]"></i> Collection <span class="fi ${info.fi} rounded-[2px]"></span> ${info.short}`;
+            }
+        }
+
+        async function selectSortingLanguage(langCode) {
+            if (!LANG_META[langCode]) return;
+            currentLang = langCode;
+            localStorage.setItem(LAST_LANG_KEY, currentLang);
+            updateLanguageButtonsUI();
+
+            const searchBar = document.getElementById('set-search-bar');
+            const searchInput = document.getElementById('set-search-input');
+            if (searchBar && !searchBar.classList.contains('hidden')) {
+                searchInput.value = '';
+            }
+
+            await initCollections(currentLang);
+            currentCardNumber = 1;
+            document.getElementById('card-number-input').value = 1;
+            loadCurrentCardDisplay();
+        }
+
+        async function initCollections(langCode = 'fr') {
+            const selectEl = document.getElementById('collection-select');
+            if (selectEl) {
+                selectEl.innerHTML = `<option value="">Chargement des séries ${getLangInfo(langCode).short}...</option>`;
+            }
+
             try {
-                const res = await fetch(`${TCGDEX_API_BASE}/sets`);
+                const res = await fetch(`${TCGDEX_API_ROOT}/${langCode}/sets`);
                 if (!res.ok) throw new Error('Erreur API');
                 const data = await res.json();
 
@@ -1408,26 +1509,24 @@
                     .reverse();
 
                 if (validSets.length > 0) {
-                    collections = validSets;
-                }
-                if (homeBadge) {
-                    homeBadge.innerHTML = `<i class="fa-solid fa-circle text-[7px] text-emerald-400 mr-1 align-middle"></i>${collections.length} séries FR`;
+                    collectionsByLang[langCode] = validSets;
                 }
             } catch (err) {
-                if (homeBadge) {
-                    homeBadge.innerHTML = `<i class="fa-solid fa-circle text-[7px] text-amber-400 mr-1 align-middle"></i>Catalogue hors-ligne`;
+                if (!collectionsByLang[langCode] || collectionsByLang[langCode].length === 0) {
+                    collectionsByLang[langCode] = [...(FALLBACK_COLLECTIONS_BY_LANG[langCode] || FALLBACK_COLLECTIONS_BY_LANG.fr)];
                 }
             }
 
+            collections = collectionsByLang[langCode] || FALLBACK_COLLECTIONS_BY_LANG.fr;
             populateCollectionsDropdown(collections);
 
-            const savedSet = localStorage.getItem(LAST_SET_KEY);
+            const savedSet = langCode === 'fr' ? localStorage.getItem(LAST_SET_KEY) : null;
             if (savedSet && collections.some(c => c.id === savedSet)) {
                 currentSetId = savedSet;
             } else if (collections.length > 0) {
                 currentSetId = collections[0].id;
             }
-            document.getElementById('collection-select').value = currentSetId;
+            if (selectEl) selectEl.value = currentSetId;
             updateHomeStats();
         }
 
@@ -1438,7 +1537,7 @@
                 return;
             }
             select.innerHTML = list.map(col =>
-                `<option value="${col.id}">${col.name} (${col.total} cartes)</option>`
+                `<option value="${col.id}">${col.name} [${col.id.toUpperCase()}] (${col.total} cartes)</option>`
             ).join('');
             if (list.some(c => c.id === currentSetId)) {
                 select.value = currentSetId;
@@ -1480,7 +1579,9 @@
 
         function onCollectionChange() {
             currentSetId = document.getElementById('collection-select').value;
-            localStorage.setItem(LAST_SET_KEY, currentSetId);
+            if (currentLang === 'fr') {
+                localStorage.setItem(LAST_SET_KEY, currentSetId);
+            }
             currentCardNumber = 1;
             document.getElementById('card-number-input').value = 1;
             loadCurrentCardDisplay();
@@ -1500,7 +1601,7 @@
         }
 
         function navigateCard(delta) {
-            const setInfo = getSetDetails(currentSetId);
+            const setInfo = getSetDetails(currentSetId, currentLang);
             const maxCards = setInfo ? setInfo.total : 300;
             let next = currentCardNumber + delta;
             if (next < 1) next = 1;
@@ -1510,8 +1611,9 @@
             loadCurrentCardDisplay();
         }
 
-        function getSetDetails(setId) {
-            return collections.find(c => c.id === setId) || { id: setId, name: setId.toUpperCase(), officialTotal: 191, total: 191 };
+        function getSetDetails(setId, langCode = currentLang) {
+            const langPool = collectionsByLang[langCode] || collections;
+            return langPool.find(c => c.id === setId) || { id: setId, name: setId.toUpperCase(), officialTotal: 191, total: 191 };
         }
 
         function formatCardNumber(num, total) {
@@ -1531,14 +1633,15 @@
             const specialKeywords = [
                 'ultra', 'secrète', 'secrete', 'secret', 'illustration', 'hyper',
                 'arc-en-ciel', 'rainbow', 'gold', 'dorée', 'shiny', 'radieux',
-                'magnifique', 'high-tech', 'ace spec', 'ex', 'gx', 'vmax', 'vstar', 'v-union', 'mega', 'méga', 'prime', 'légende'
+                'magnifique', 'high-tech', 'ace spec', 'ex', 'gx', 'vmax', 'vstar', 'v-union', 'mega', 'méga', 'prime', 'légende',
+                'sar', 'sr', 'ur', 'ar', 'chr', 'csr', 'ssr', 'mur'
             ];
             return specialKeywords.some(kw => rarityLower.includes(kw));
         }
 
         // -------------------- AFFICHAGE CARTE & PRIX CARDMARKET --------------------
         async function loadCurrentCardDisplay() {
-            const setInfo = getSetDetails(currentSetId);
+            const setInfo = getSetDetails(currentSetId, currentLang);
             const padBase = setInfo.officialTotal || setInfo.total;
             const formattedNum = formatCardNumber(currentCardNumber, padBase);
             document.getElementById('card-total-label').textContent = `/ ${setInfo.total}`;
@@ -1552,7 +1655,7 @@
             fallback.classList.add('hidden');
             fallback.classList.remove('flex');
 
-            const cacheKey = `${currentSetId}-${currentCardNumber}`;
+            const cacheKey = `${currentLang}-${currentSetId}-${currentCardNumber}`;
             if (cardCache[cacheKey]) {
                 applyCardMetadata(cardCache[cacheKey], formattedNum, setInfo);
                 return;
@@ -1563,11 +1666,11 @@
 
             try {
                 let data = null;
-                let res = await fetch(`${TCGDEX_API_BASE}/cards/${paddedId}`);
+                let res = await fetch(`${TCGDEX_API_ROOT}/${currentLang}/cards/${paddedId}`);
                 if (res.ok) {
                     data = await res.json();
                 } else {
-                    res = await fetch(`${TCGDEX_API_BASE}/cards/${rawId}`);
+                    res = await fetch(`${TCGDEX_API_ROOT}/${currentLang}/cards/${rawId}`);
                     if (res.ok) data = await res.json();
                 }
 
@@ -1575,6 +1678,7 @@
                     const prices = extractCardmarketPrices(data);
                     const specialOnly = isSpecialSingleVersionCard(data, currentCardNumber, setInfo);
                     const meta = {
+                        lang: currentLang,
                         name: data.name,
                         rarity: data.rarity || 'Commune',
                         image: data.image ? `${data.image}/high.webp` : '',
@@ -1589,6 +1693,7 @@
                 }
             } catch (e) {
                 const fallbackMeta = {
+                    lang: currentLang,
                     name: `Carte #${formattedNum}`,
                     rarity: 'Inconnue',
                     image: '',
@@ -1627,6 +1732,7 @@
 
         function applyCardMetadata(meta, formattedNum, setInfo) {
             currentCardMeta = {
+                lang: meta.lang || currentLang,
                 setId: currentSetId,
                 setName: setInfo.name,
                 number: formattedNum,
@@ -1698,52 +1804,30 @@
         }
 
         // -------------------- VARIANTE, ÉTAT & QUANTITÉ (BROUILLON SESSION) --------------------
-        function selectVariant(variant) {
-            currentVariant = variant;
-            document.querySelectorAll('.variant-btn').forEach(btn => {
-                if (btn.dataset.variant === variant) {
-                    btn.className = "variant-btn py-2 px-2 rounded-xl text-xs font-bold border transition bg-red-600 border-red-500 text-white shadow";
-                } else {
-                    btn.className = "variant-btn py-2 px-2 rounded-xl text-xs font-bold border transition bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700";
-                }
-            });
-            syncCurrentCardControls();
-        }
-
-        function selectCondition(cond) {
-            currentCondition = cond;
-            document.querySelectorAll('.cond-btn').forEach(btn => {
-                if (btn.dataset.cond === cond) {
-                    btn.className = "cond-btn py-1.5 rounded-lg text-xs font-bold border transition bg-emerald-600/25 border-emerald-500 text-emerald-300";
-                } else {
-                    btn.className = "cond-btn py-1.5 rounded-lg text-xs font-bold border transition bg-slate-800 border-slate-700 text-slate-400";
-                }
-            });
-            syncCurrentCardControls();
-        }
-
-        function buildInventoryKey(setId, number, variant, condition) {
-            return `${setId}_${number}_${variant}_${condition}`;
+        function buildInventoryKey(setId, number, variant, condition, lang = 'fr') {
+            const langPrefix = (!lang || lang === 'fr') ? '' : `${lang}_`;
+            return `${langPrefix}${setId}_${number}_${variant}_${condition}`;
         }
 
         function syncCurrentCardControls() {
             if (!currentCardMeta) return;
-            const keyNorm = buildInventoryKey(currentCardMeta.setId, currentCardMeta.number, 'Normal', 'NM');
-            const keyRev = buildInventoryKey(currentCardMeta.setId, currentCardMeta.number, 'Reverse', 'NM');
-            const keySpec = buildInventoryKey(currentCardMeta.setId, currentCardMeta.number, 'Holo', 'NM');
+            const activeLang = currentCardMeta.lang || currentLang;
+            const keyNorm = buildInventoryKey(currentCardMeta.setId, currentCardMeta.number, 'Normal', 'NM', activeLang);
+            const keyRev = buildInventoryKey(currentCardMeta.setId, currentCardMeta.number, 'Reverse', 'NM', activeLang);
+            const keySpec = buildInventoryKey(currentCardMeta.setId, currentCardMeta.number, 'Holo', 'NM', activeLang);
 
             const draftNorm = sessionDraft[keyNorm] ? sessionDraft[keyNorm].qty : 0;
             const draftRev = sessionDraft[keyRev] ? sessionDraft[keyRev].qty : 0;
             const draftSpec = sessionDraft[keySpec] ? sessionDraft[keySpec].qty : 0;
 
             const savedNorm = Object.values(permanentStock)
-                .filter(i => i.setId === currentCardMeta.setId && i.number === currentCardMeta.number && i.variant === 'Normal')
+                .filter(i => (i.lang || 'fr') === activeLang && i.setId === currentCardMeta.setId && i.number === currentCardMeta.number && i.variant === 'Normal')
                 .reduce((acc, i) => acc + i.qty, 0);
             const savedRev = Object.values(permanentStock)
-                .filter(i => i.setId === currentCardMeta.setId && i.number === currentCardMeta.number && i.variant === 'Reverse')
+                .filter(i => (i.lang || 'fr') === activeLang && i.setId === currentCardMeta.setId && i.number === currentCardMeta.number && i.variant === 'Reverse')
                 .reduce((acc, i) => acc + i.qty, 0);
             const savedSpec = Object.values(permanentStock)
-                .filter(i => i.setId === currentCardMeta.setId && i.number === currentCardMeta.number && i.variant === 'Holo')
+                .filter(i => (i.lang || 'fr') === activeLang && i.setId === currentCardMeta.setId && i.number === currentCardMeta.number && i.variant === 'Holo')
                 .reduce((acc, i) => acc + i.qty, 0);
 
             const stockLabelNorm = document.getElementById('stock-label-normal');
@@ -1772,7 +1856,8 @@
 
         function adjustVariantQty(variant, delta) {
             if (!currentCardMeta) return;
-            const key = buildInventoryKey(currentCardMeta.setId, currentCardMeta.number, variant, 'NM');
+            const activeLang = currentCardMeta.lang || currentLang;
+            const key = buildInventoryKey(currentCardMeta.setId, currentCardMeta.number, variant, 'NM', activeLang);
             const currentQty = sessionDraft[key] ? sessionDraft[key].qty : 0;
             const nextQty = Math.max(0, currentQty + delta);
             const unitPrice = variant === 'Reverse'
@@ -1784,6 +1869,7 @@
             } else {
                 sessionDraft[key] = {
                     key,
+                    lang: activeLang,
                     setId: currentCardMeta.setId,
                     setName: currentCardMeta.setName,
                     number: currentCardMeta.number,
@@ -1886,9 +1972,12 @@
             const grouped = {};
 
             items.forEach(item => {
-                if (!grouped[item.setId]) {
-                    const details = getSetDetails(item.setId);
-                    grouped[item.setId] = {
+                const itemLang = item.lang || 'fr';
+                const groupKey = `${itemLang}_${item.setId}`;
+                if (!grouped[groupKey]) {
+                    const details = getSetDetails(item.setId, itemLang);
+                    grouped[groupKey] = {
+                        lang: itemLang,
                         setId: item.setId,
                         setName: item.setName || details.name,
                         totalInSet: item.total || details.total || 191,
@@ -1897,10 +1986,10 @@
                         totalValue: 0
                     };
                 }
-                grouped[item.setId].totalUnits += item.qty;
-                grouped[item.setId].uniqueNumbers.add(item.number);
+                grouped[groupKey].totalUnits += item.qty;
+                grouped[groupKey].uniqueNumbers.add(item.number);
                 if (typeof item.price === 'number' && item.price > 0) {
-                    grouped[item.setId].totalValue += item.price * item.qty;
+                    grouped[groupKey].totalValue += item.price * item.qty;
                 }
             });
 
@@ -1920,10 +2009,13 @@
                 const uniqueCount = s.uniqueNumbers.size;
                 const pct = Math.min(100, Math.round((uniqueCount / Math.max(1, s.totalInSet)) * 100));
                 return `
-                    <div onclick="jumpToSeriesFromModal('${s.setId}')" class="bg-slate-900/95 hover:bg-slate-800/90 border border-slate-800 rounded-2xl p-3.5 cursor-pointer transition active:scale-[0.98] space-y-2.5">
+                    <div onclick="jumpToSeriesFromModal('${s.setId}', '${s.lang}')" class="bg-slate-900/95 hover:bg-slate-800/90 border border-slate-800 rounded-2xl p-3.5 cursor-pointer transition active:scale-[0.98] space-y-2.5">
                         <div class="flex items-start justify-between gap-2">
                             <div class="min-w-0">
-                                <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-blue-950 text-blue-300 border border-blue-800/60">${s.setId.toUpperCase()}</span>
+                                <div class="flex items-center gap-1.5">
+                                    ${getLangBadgeHtml(s.lang)}
+                                    <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-blue-950 text-blue-300 border border-blue-800/60">${s.setId.toUpperCase()}</span>
+                                </div>
                                 <h4 class="text-sm font-extrabold text-white truncate mt-1">${s.setName}</h4>
                             </div>
                             <div class="text-right shrink-0">
@@ -1945,10 +2037,16 @@
             }).join('');
         }
 
-        function jumpToSeriesFromModal(setId) {
+        async function jumpToSeriesFromModal(setId, langCode = 'fr') {
             closeSeriesModal();
+            if (langCode && langCode !== currentLang && LANG_META[langCode]) {
+                currentLang = langCode;
+                localStorage.setItem(LAST_LANG_KEY, currentLang);
+                updateLanguageButtonsUI();
+                await initCollections(currentLang);
+            }
             currentSetId = setId;
-            localStorage.setItem(LAST_SET_KEY, currentSetId);
+            if (currentLang === 'fr') localStorage.setItem(LAST_SET_KEY, currentSetId);
             const selectEl = document.getElementById('collection-select');
             if (selectEl) selectEl.value = setId;
             currentCardNumber = 1;
@@ -2035,13 +2133,16 @@
                 ? 'bg-blue-600'
                 : (galleryModalTab === 'trade' ? 'bg-amber-600' : 'bg-emerald-600');
 
-            grid.innerHTML = items.map(item => `
+            grid.innerHTML = items.map(item => {
+                const langInfo = getLangInfo(item.lang || 'fr');
+                return `
                 <div onclick="openGalleryCardDetail('${item.key}')" class="bg-slate-900 border border-slate-800 hover:border-slate-600 rounded-xl p-1.5 flex flex-col cursor-pointer transition active:scale-95 relative group">
                     <div class="relative w-full aspect-[2.5/3.5] bg-slate-950 rounded-lg overflow-hidden flex items-center justify-center">
                         ${item.image
                             ? `<img src="${item.image}" alt="${item.name}" loading="lazy" class="w-full h-full object-contain">`
                             : `<i class="fa-regular fa-image text-slate-700 text-xl"></i>`
                         }
+                        <span class="absolute top-1 left-1 bg-black/75 text-white text-[9px] font-black px-1 py-0.2 rounded">${langInfo.flag}</span>
                         <span class="absolute top-1 right-1 ${badgeColor} text-white text-[10px] font-black px-1.5 py-0.2 rounded-md shadow">×${item.displayQty}</span>
                         ${item.price > 0
                             ? `<span class="absolute bottom-1 left-1 bg-black/80 text-amber-300 text-[9px] font-extrabold px-1.5 py-0.2 rounded">${formatEuro(item.price)}</span>`
@@ -2049,29 +2150,27 @@
                         }
                     </div>
                     <p class="text-[10px] font-bold text-white truncate mt-1.5">${item.name}</p>
-                    <p class="text-[9px] text-slate-400 truncate">${item.setId.toUpperCase()} #${item.number}</p>
+                    <p class="text-[9px] text-slate-400 truncate">${langInfo.short} • ${item.setId.toUpperCase()} #${item.number}</p>
                 </div>
-            `).join('');
+            `;
+            }).join('');
         }
 
-        function openGalleryCardDetail(itemKey) {
+        async function openGalleryCardDetail(itemKey) {
             const item = permanentStock[itemKey];
             if (!item) return;
+            const langInfo = getLangInfo(item.lang || 'fr');
             if (item.image) {
                 pushMobileBackState();
                 document.getElementById('zoom-image').src = item.image;
                 const priceTxt = item.price > 0 ? ` • Cote : ${formatEuro(item.price)}` : '';
-                document.getElementById('zoom-caption').textContent = `${item.name} (#${item.number}/${item.total}) • ${item.variant} ${item.condition} • ×${item.qty}${priceTxt}`;
+                document.getElementById('zoom-caption').textContent = `${langInfo.flag} [${langInfo.short}] ${item.name} (#${item.number}/${item.total}) • ${item.variant} ${item.condition} • ×${item.qty}${priceTxt}`;
                 const modal = document.getElementById('zoom-modal');
                 modal.classList.remove('hidden');
                 modal.classList.add('flex');
             } else {
                 closeVisualGalleryModal();
-                currentSetId = item.setId;
-                currentCardNumber = item.numberInt;
-                document.getElementById('collection-select').value = item.setId;
-                document.getElementById('card-number-input').value = item.numberInt;
-                enterSortingScreen();
+                await jumpToCardFromList(item.setId, item.numberInt, item.lang || 'fr');
             }
         }
 
@@ -2163,6 +2262,7 @@
                         <div class="flex-1 min-w-0">
                             <div class="flex items-center gap-1.5">
                                 ${rankBadge}
+                                ${getLangBadgeHtml(item.lang)}
                                 <span class="text-[10px] font-mono text-slate-400">${item.setId.toUpperCase()} #${item.number}</span>
                             </div>
                             <p class="text-xs font-extrabold text-white truncate mt-0.5">${item.name}</p>
@@ -2211,11 +2311,13 @@
             const select = document.getElementById('stock-filter-set');
             const setsInStock = new Map();
             Object.values(permanentStock).forEach(item => {
-                setsInStock.set(item.setId, item.setName);
+                const l = item.lang || 'fr';
+                const info = getLangInfo(l);
+                setsInStock.set(`${l}_${item.setId}`, `${info.flag} ${item.setName}`);
             });
             select.innerHTML = `<option value="ALL">Toutes collections (${setsInStock.size})</option>`;
-            setsInStock.forEach((name, id) => {
-                select.innerHTML += `<option value="${id}">${name}</option>`;
+            setsInStock.forEach((label, key) => {
+                select.innerHTML += `<option value="${key}">${label}</option>`;
             });
         }
 
@@ -2241,15 +2343,17 @@
             let items = stockListTab === 'trade' ? tradeableItems : allItems;
 
             items = items.filter(item => {
-                if (setFilter !== 'ALL' && item.setId !== setFilter) return false;
+                const itemLang = item.lang || 'fr';
+                if (setFilter !== 'ALL' && `${itemLang}_${item.setId}` !== setFilter) return false;
                 if (search) {
-                    const hay = `${item.name} ${item.number} ${item.setName} ${item.variant}`.toLowerCase();
+                    const langInfo = getLangInfo(itemLang);
+                    const hay = `${item.name} ${item.number} ${item.setName} ${item.variant} ${langInfo.short} ${langInfo.label}`.toLowerCase();
                     if (!hay.includes(search)) return false;
                 }
                 return true;
             });
 
-            items.sort((a, b) => a.setId.localeCompare(b.setId) || a.numberInt - b.numberInt);
+            items.sort((a, b) => (a.lang || 'fr').localeCompare(b.lang || 'fr') || a.setId.localeCompare(b.setId) || a.numberInt - b.numberInt);
 
             if (items.length === 0) {
                 const emptyMsg = stockListTab === 'trade'
@@ -2264,6 +2368,7 @@
             }
 
             container.innerHTML = items.map(item => {
+                const itemLang = item.lang || 'fr';
                 const dispoCount = Math.max(0, item.qty - 1);
                 const subBadge = stockListTab === 'trade'
                     ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 font-extrabold">${dispoCount} dispo vente/échange</span>`
@@ -2273,12 +2378,12 @@
 
                 return `
                 <div class="bg-slate-900 border border-slate-800 rounded-2xl p-2.5 flex items-center gap-2.5">
-                    <img src="${item.image || ''}" onerror="this.style.display='none'" onclick="jumpToCardFromList('${item.setId}', ${item.numberInt})" class="w-11 h-15 object-contain rounded-lg bg-slate-950 cursor-pointer shrink-0">
-                    <div class="flex-1 min-w-0 cursor-pointer" onclick="jumpToCardFromList('${item.setId}', ${item.numberInt})">
-                        <div class="flex items-center gap-1.5">
+                    <img src="${item.image || ''}" onerror="this.style.display='none'" onclick="jumpToCardFromList('${item.setId}', ${item.numberInt}, '${itemLang}')" class="w-11 h-15 object-contain rounded-lg bg-slate-950 cursor-pointer shrink-0">
+                    <div class="flex-1 min-w-0 cursor-pointer" onclick="jumpToCardFromList('${item.setId}', ${item.numberInt}, '${itemLang}')">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            ${getLangBadgeHtml(itemLang)}
                             <span class="text-[10px] font-mono font-bold text-slate-400">${item.setId.toUpperCase()} #${item.number}</span>
                             <span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-300">${item.variant}</span>
-                            <span class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-950 text-emerald-400 font-bold">${item.condition}</span>
                         </div>
                         <p class="text-xs font-extrabold text-white truncate mt-0.5">${item.name}</p>
                         <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
@@ -2312,8 +2417,14 @@
             renderStockList();
         }
 
-        function jumpToCardFromList(setId, numberInt) {
+        async function jumpToCardFromList(setId, numberInt, langCode = 'fr') {
             closeListModal();
+            if (langCode && langCode !== currentLang && LANG_META[langCode]) {
+                currentLang = langCode;
+                localStorage.setItem(LAST_LANG_KEY, currentLang);
+                updateLanguageButtonsUI();
+                await initCollections(currentLang);
+            }
             currentSetId = setId;
             currentCardNumber = numberInt;
             document.getElementById('collection-select').value = setId;
@@ -2411,15 +2522,6 @@
             }
         }
 
-        function executeFullCollectionReset() {
-            closeResetModals();
-            permanentStock = {};
-            savePermanentStock();
-            syncCurrentCardControls();
-            renderStockList();
-            showToast("L'intégralité de la collection a été supprimée", "info");
-        }
-
         // -------------------- MODALE 2 : EXPORT EXCEL & PARTAGE --------------------
         function openShareModal() {
             pushMobileBackState();
@@ -2442,7 +2544,7 @@
             const base = stockListTab === 'trade'
                 ? Object.values(permanentStock).filter(i => i.qty >= 2).map(i => ({ ...i, qty: i.qty - 1 }))
                 : Object.values(permanentStock);
-            return base.sort((a, b) => a.setId.localeCompare(b.setId) || a.numberInt - b.numberInt);
+            return base.sort((a, b) => (a.lang || 'fr').localeCompare(b.lang || 'fr') || a.setId.localeCompare(b.setId) || a.numberInt - b.numberInt);
         }
 
         async function exportToExcelFile() {
@@ -2466,6 +2568,7 @@
             });
 
             const rows = items.map(item => [
+                getLangInfo(item.lang || 'fr').short,
                 item.setName,
                 item.setId.toUpperCase(),
                 `${item.number}/${item.total}`,
@@ -2489,7 +2592,8 @@
                     showLastColumn: false
                 },
                 columns: [
-                    { name: 'Collection', totalsRowLabel: 'TOTAL', filterButton: true },
+                    { name: 'Langue', totalsRowLabel: 'TOTAL', filterButton: true },
+                    { name: 'Collection', filterButton: true },
                     { name: 'Code Série', filterButton: true },
                     { name: 'Numéro', filterButton: true },
                     { name: 'Nom du Pokémon', filterButton: true },
@@ -2502,12 +2606,12 @@
                 rows: rows
             });
 
-            const colWidths = [30, 14, 13, 28, 22, 14, 10, 18, 18];
+            const colWidths = [11, 30, 14, 13, 28, 22, 14, 10, 18, 18];
             sheet.columns.forEach((col, index) => {
                 col.width = colWidths[index] || 15;
-                if ([1, 2, 5, 6, 7].includes(index)) {
+                if ([0, 2, 3, 6, 7, 8].includes(index)) {
                     col.alignment = { horizontal: 'center', vertical: 'middle' };
-                } else if (index === 8) {
+                } else if (index === 9) {
                     col.alignment = { horizontal: 'right', vertical: 'middle' };
                     col.numFmt = '#,##0.00 "€"';
                 } else {
@@ -2549,9 +2653,11 @@
             let currentGroup = "";
 
             items.forEach(item => {
-                if (item.setName !== currentGroup) {
-                    currentGroup = item.setName;
-                    lines.push(`🔹 ${currentGroup.toUpperCase()}`);
+                const langInfo = getLangInfo(item.lang || 'fr');
+                const groupTitle = `${langInfo.flag} [${langInfo.short}] ${item.setName.toUpperCase()}`;
+                if (groupTitle !== currentGroup) {
+                    currentGroup = groupTitle;
+                    lines.push(`🔹 ${currentGroup}`);
                 }
                 const pricePart = typeof item.price === 'number' && item.price > 0 ? ` — ${formatEuro(item.price)}` : '';
                 lines.push(`  • ${item.qty}x ${item.name} (#${item.number}/${item.total}) [${item.variant} - ${item.condition}]${pricePart}`);
@@ -2602,9 +2708,10 @@
         function openZoomModal() {
             if (!currentCardMeta || !currentCardMeta.image) return;
             pushMobileBackState();
+            const langInfo = getLangInfo(currentCardMeta.lang || currentLang);
             document.getElementById('zoom-image').src = currentCardMeta.image;
             const priceTxt = currentCardMeta.price > 0 ? ` • Cote : ${formatEuro(currentCardMeta.price)}` : '';
-            document.getElementById('zoom-caption').textContent = `${currentCardMeta.name} (#${currentCardMeta.number}/${currentCardMeta.total})${priceTxt}`;
+            document.getElementById('zoom-caption').textContent = `${langInfo.flag} [${langInfo.short}] ${currentCardMeta.name} (#${currentCardMeta.number}/${currentCardMeta.total})${priceTxt}`;
             const modal = document.getElementById('zoom-modal');
             modal.classList.remove('hidden');
             modal.classList.add('flex');
@@ -2751,7 +2858,8 @@
             }
 
             grid.innerHTML = items.map(item => {
-                const captionText = `${item.name} (#${item.number}/${item.total}) • ${item.variant} ${item.condition} • ×${item.qty}${item.price > 0 ? ' • ' + formatEuro(item.price) : ''}`;
+                const langInfo = getLangInfo(item.lang || 'fr');
+                const captionText = `${langInfo.flag} [${langInfo.short}] ${item.name} (#${item.number}/${item.total}) • ${item.variant} ${item.condition} • ×${item.qty}${item.price > 0 ? ' • ' + formatEuro(item.price) : ''}`;
                 const safeCaption = captionText.replace(/"/g, '&quot;');
                 const safeImg = (item.image || '').replace(/"/g, '&quot;');
                 return `
@@ -2761,6 +2869,7 @@
                                 ? `<img src="${item.image}" alt="${item.name}" loading="lazy" class="w-full h-full object-contain">`
                                 : `<i class="fa-regular fa-image text-slate-700 text-xl"></i>`
                             }
+                            <span class="absolute top-1 left-1 bg-black/75 text-white text-[9px] font-black px-1 py-0.2 rounded">${langInfo.flag}</span>
                             <span class="absolute top-1 right-1 bg-indigo-600 text-white text-[10px] font-black px-1.5 py-0.2 rounded-md shadow">×${item.qty}</span>
                             ${item.price > 0
                                 ? `<span class="absolute bottom-1 left-1 bg-black/80 text-amber-300 text-[9px] font-extrabold px-1.5 py-0.2 rounded">${formatEuro(item.price)}</span>`
@@ -2768,14 +2877,14 @@
                             }
                         </div>
                         <p class="text-[10px] font-bold text-white truncate mt-1.5">${item.name}</p>
-                        <p class="text-[9px] text-slate-400 truncate">${(item.setId || '').toUpperCase()} #${item.number}</p>
+                        <p class="text-[9px] text-slate-400 truncate">${langInfo.short} • ${(item.setId || '').toUpperCase()} #${item.number}</p>
                     </div>
                 `;
             }).join('');
         }
 
         function buildCardSignature(item) {
-            return `${(item.setId || '').toLowerCase()}_${String(item.number || '')}_${item.variant || 'Normal'}`;
+            return `${item.lang || 'fr'}_${(item.setId || '').toLowerCase()}_${String(item.number || '')}_${item.variant || 'Normal'}`;
         }
 
         function computeExchangeMatches(friendFilter = 'ALL') {
@@ -2922,12 +3031,13 @@
             }
 
             listEl.innerHTML = activeList.map(item => {
+                const langInfo = getLangInfo(item.lang || 'fr');
                 const availableCount = radarMode === 'mine' ? (item.totalQty - 1) : 0;
                 const badgeHtml = radarMode === 'mine'
                     ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30"><i class="fa-solid fa-user-check mr-1 text-[9px]"></i>Manque à : ${item.interestedFriends.join(', ')}</span>`
                     : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30"><i class="fa-solid fa-hand-holding-heart mr-1 text-[9px]"></i>Dispo chez : ${item.owners.join(', ')}</span>`;
 
-                const captionText = `${item.name} (#${item.number}/${item.total}) • ${item.variant}${item.price > 0 ? ' • ' + formatEuro(item.price) : ''}`;
+                const captionText = `${langInfo.flag} [${langInfo.short}] ${item.name} (#${item.number}/${item.total}) • ${item.variant}${item.price > 0 ? ' • ' + formatEuro(item.price) : ''}`;
                 const safeCaption = captionText.replace(/"/g, '&quot;');
                 const safeImg = (item.image || '').replace(/"/g, '&quot;');
 
@@ -2935,7 +3045,8 @@
                     <div data-img="${safeImg}" data-caption="${safeCaption}" onclick="openZoomFromDataset(this)" class="bg-slate-900 border border-slate-800 hover:border-cyan-500/40 rounded-2xl p-2.5 flex items-center gap-3 cursor-pointer transition active:scale-[0.98]">
                         <img src="${item.image || ''}" onerror="this.style.display='none'" class="w-11 h-15 object-contain rounded-lg bg-slate-950 shrink-0">
                         <div class="flex-1 min-w-0">
-                            <div class="flex items-center gap-1.5">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                ${getLangBadgeHtml(item.lang)}
                                 <span class="text-[10px] font-mono font-bold text-slate-400">${(item.setId || '').toUpperCase()} #${item.number}</span>
                                 <span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-300">${item.variant}</span>
                                 ${radarMode === 'mine' ? `<span class="text-[10px] font-black text-emerald-400">${availableCount} dispo</span>` : ''}
@@ -2964,10 +3075,11 @@
                 : "✨ VOS DOUBLONS DISPO QUI ME MANQUENT :";
             const lines = [header, ""];
             list.forEach(item => {
+                const langInfo = getLangInfo(item.lang || 'fr');
                 const who = radarMode === 'mine'
                     ? `(${item.totalQty - 1} dispo • pour ${item.interestedFriends.join(', ')})`
                     : `(chez ${item.owners.join(', ')})`;
-                lines.push(`• ${item.name} (${(item.setId || '').toUpperCase()} #${item.number}) [${item.variant}] ${who}`);
+                lines.push(`• ${langInfo.flag} [${langInfo.short}] ${item.name} (${(item.setId || '').toUpperCase()} #${item.number}) [${item.variant}] ${who}`);
             });
 
             const textarea = document.createElement('textarea');
@@ -3003,7 +3115,7 @@
         function exportBackupFile() {
             const payload = {
                 app: 'PokeStock',
-                version: 1,
+                version: 2,
                 exportedAt: new Date().toISOString(),
                 profile: {
                     friendCode: localStorage.getItem('pokestock_my_friend_code_v1') || '',
@@ -3064,6 +3176,7 @@
                         () => {
                             const nextStock = {};
                             validEntries.forEach(([k, item]) => {
+                                if (!item.lang) item.lang = 'fr';
                                 nextStock[k] = item;
                             });
                             permanentStock = nextStock;
@@ -3104,6 +3217,9 @@
                     }
 
                     const importedStock = {};
+                    const firstHeader = String(sheet.getRow(1).getCell(1).value || '').trim().toLowerCase();
+                    const hasLangCol = firstHeader === 'langue';
+
                     sheet.eachRow((row, rowNumber) => {
                         if (rowNumber === 1) return; // Ignorer l'en-tête
                         const getCellText = (cell) => {
@@ -3115,15 +3231,27 @@
                             }
                             return String(v || '').trim();
                         };
-                        const setName = getCellText(row.getCell(1));
-                        const setCode = getCellText(row.getCell(2)).toLowerCase();
-                        const numCell = getCellText(row.getCell(3));
-                        const name = getCellText(row.getCell(4));
-                        const rarity = getCellText(row.getCell(5)) || 'Commune';
-                        const variant = getCellText(row.getCell(6)) || 'Normal';
-                        const condition = getCellText(row.getCell(7)) || 'NM';
-                        const qty = parseInt(getCellText(row.getCell(8)), 10);
-                        const priceVal = parseFloat(getCellText(row.getCell(9)).replace(',', '.'));
+
+                        let langCode = 'fr';
+                        let offset = 0;
+                        if (hasLangCol) {
+                            const rawLang = getCellText(row.getCell(1)).toUpperCase();
+                            if (rawLang === 'JAP' || rawLang === 'JA') langCode = 'ja';
+                            else if (rawLang === 'COR' || rawLang === 'KO') langCode = 'ko';
+                            else if (rawLang === 'EN') langCode = 'en';
+                            else langCode = 'fr';
+                            offset = 1;
+                        }
+
+                        const setName = getCellText(row.getCell(1 + offset));
+                        const setCode = getCellText(row.getCell(2 + offset)).toLowerCase();
+                        const numCell = getCellText(row.getCell(3 + offset));
+                        const name = getCellText(row.getCell(4 + offset));
+                        const rarity = getCellText(row.getCell(5 + offset)) || 'Commune';
+                        const variant = getCellText(row.getCell(6 + offset)) || 'Normal';
+                        const condition = getCellText(row.getCell(7 + offset)) || 'NM';
+                        const qty = parseInt(getCellText(row.getCell(8 + offset)), 10);
+                        const priceVal = parseFloat(getCellText(row.getCell(9 + offset)).replace(',', '.'));
 
                         if (!setCode || setCode === 'total' || setName.toUpperCase() === 'TOTAL' || !name || isNaN(qty) || qty <= 0) return;
 
@@ -3131,10 +3259,11 @@
                         const numberInt = parseInt(numParts[0], 10) || 1;
                         const totalInt = parseInt(numParts[1], 10) || 191;
                         const paddedNum = formatCardNumber(numberInt, totalInt);
-                        const key = buildInventoryKey(setCode, paddedNum, variant, condition);
+                        const key = buildInventoryKey(setCode, paddedNum, variant, condition, langCode);
 
                         importedStock[key] = {
                             key,
+                            lang: langCode,
                             setId: setCode,
                             setName: setName || setCode.toUpperCase(),
                             number: paddedNum,
@@ -3142,7 +3271,7 @@
                             total: totalInt,
                             name,
                             rarity,
-                            image: `https://assets.tcgdex.net/fr/${setCode.replace(/[0-9.]+$/, '')}/${setCode}/${numberInt}/high.webp`,
+                            image: `https://assets.tcgdex.net/${langCode}/${setCode.replace(/[0-9.a-z]+$/i, '') || 'sv'}/${setCode}/${numberInt}/high.webp`,
                             price: !isNaN(priceVal) && priceVal > 0 ? priceVal : null,
                             variant,
                             condition,
@@ -3267,13 +3396,15 @@
                 const localKeys = Object.keys(permanentStock || {});
                 const cloudKeys = Object.keys(cloudStock);
 
-                // Si le cloud est vide mais que le téléphone contient des cartes, on pousse le local vers le cloud
                 if (cloudKeys.length === 0 && localKeys.length > 0) {
                     window.syncStockToCloud();
                     return;
                 }
 
                 isApplyingCloudSnapshot = true;
+                Object.values(cloudStock).forEach(item => {
+                    if (item && !item.lang) item.lang = 'fr';
+                });
                 permanentStock = cloudStock;
                 try {
                     localStorage.setItem('pokestock_inventory_v1', JSON.stringify(permanentStock));
@@ -3387,6 +3518,7 @@
                 Object.entries(permanentStock || {}).forEach(([k, item]) => {
                     compactStock[k] = {
                         key: item.key,
+                        lang: item.lang || 'fr',
                         setId: item.setId,
                         setName: item.setName,
                         number: item.number,
