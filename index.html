@@ -165,6 +165,663 @@
         </footer>
     </main>
 
+    <!-- ==================== MODALE TRI EXPRESS ==================== -->
+    <div id="modal-tri-express" class="fixed inset-0 z-50 hidden bg-[#0b0f19] overflow-y-auto p-4">
+        <div class="w-full max-w-md mx-auto space-y-3 pb-6">
+            <div class="grid grid-cols-3 gap-2 items-center">
+                <button type="button" onclick="closeModal('modal-tri-express'); openBinderModal();" class="py-2.5 px-3 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-extrabold text-slate-200 flex items-center justify-center gap-1.5 transition active:scale-95">
+                    <i class="fa-solid fa-list-ul text-slate-400"></i>
+                    <span>Liste</span>
+                    <span id="tri-list-badge" class="px-1.5 py-0.5 rounded-full bg-blue-600 text-[10px] font-black text-white">0</span>
+                </button>
+
+                <button type="button" onclick="closeModal('modal-tri-express')" class="py-1.5 px-2 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-center transition active:scale-95">
+                    <div class="text-xs font-extrabold text-white leading-tight">
+                        <i class="fa-solid fa-house text-red-400 mr-1"></i>Accueil
+                    </div>
+                    <div class="text-[9px] font-bold text-emerald-400 tracking-wide">FR • JAP • COR • EN</div>
+                </button>
+
+                <button type="button" onclick="openShareModal()" class="py-2.5 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold text-white flex items-center justify-center gap-1.5 transition active:scale-95">
+                    <i class="fa-solid fa-file-excel"></i>
+                    <span>Excel</span>
+                </button>
+            </div>
+
+            <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-black uppercase tracking-wider text-blue-400">Collection</span>
+                    <div class="flex items-center gap-2">
+                        <span id="tri-api-status" class="text-[11px] font-bold text-emerald-400">TCGdex • Cardmarket (FR)</span>
+                        <select id="tri-lang-select" onchange="onTriLangChange(this.value)" aria-label="Langue de la série" class="px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-[11px] font-extrabold text-white focus:outline-none focus:border-blue-500">
+                            <option value="fr">🇫🇷 FR</option>
+                            <option value="ja">🇯🇵 JAP</option>
+                            <option value="ko">🇰🇷 COR</option>
+                            <option value="en">🇺🇸 EN</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass text-slate-500 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input
+                        id="tri-set-search-input"
+                        type="text"
+                        oninput="onTriSetSearchInput(this.value)"
+                        placeholder="Rechercher une collection ou code (ex: ME05)..."
+                        class="w-full pl-8 pr-8 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-semibold text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
+                    />
+                    <button type="button" id="tri-set-search-clear" onclick="clearTriSetSearch()" aria-label="Effacer la recherche" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-xs">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <select id="tri-set-select" onchange="onTriSetChange()" aria-label="Sélectionner une série" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-blue-500/40 text-xs sm:text-sm font-extrabold text-white focus:outline-none focus:border-blue-400">
+                    <option value="me05">Nuit Noire (120 cartes)</option>
+                </select>
+            </div>
+
+            <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3.5 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <span class="block text-[10px] font-black uppercase tracking-wider text-slate-400">Pokémon / Carte</span>
+                    <div id="tri-card-name" class="text-base sm:text-lg font-black text-white truncate mt-0.5">Tropius</div>
+                </div>
+                <span id="tri-card-rarity" class="px-2.5 py-1 rounded-xl bg-slate-950 border border-amber-500/35 text-xs font-extrabold text-amber-300 shrink-0">Commune</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+                <div onclick="focusTriCardNumber()" class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3.5 flex flex-col items-center justify-center text-center cursor-pointer">
+                    <span class="text-[10px] font-black uppercase tracking-wider text-slate-400">Numéro de carte</span>
+                    <div class="flex items-center justify-center gap-1.5 my-2">
+                        <input
+                            id="tri-card-number-input"
+                            type="number"
+                            min="1"
+                            inputmode="numeric"
+                            value="1"
+                            oninput="onTriNumberInput(this.value)"
+                            class="w-16 py-1.5 px-2 rounded-xl bg-slate-950 border-2 border-blue-500 text-center text-xl font-black text-white focus:outline-none"
+                        />
+                        <span id="tri-card-total" class="text-sm font-extrabold text-slate-400">/ 120</span>
+                    </div>
+                    <span class="text-[11px] text-slate-400">Appuie sur le chiffre pour saisir</span>
+                </div>
+
+                <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3 flex items-center justify-center">
+                    <img
+                        id="tri-card-preview-img"
+                        src="https://assets.tcgdex.net/fr/me05/1/high.webp"
+                        alt="Aperçu carte"
+                        onerror="handleTriCardImgError(this)"
+                        class="w-24 h-32 object-cover rounded-xl border border-slate-700/80 shadow-lg"
+                    />
+                </div>
+            </div>
+
+            <div class="space-y-2">
+                <div class="rounded-2xl bg-slate-900/95 border border-amber-500/35 p-3.5 flex items-center justify-between gap-2">
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span id="tri-normal-rarity-label" class="text-sm font-black text-amber-300">Commune</span>
+                            <span id="tri-normal-price" class="px-2 py-0.5 rounded-lg bg-amber-500/15 border border-amber-500/30 text-[11px] font-extrabold text-amber-300">Cardmarket 0,03 €</span>
+                        </div>
+                        <div class="text-xs text-slate-400 font-semibold mt-1">
+                            Déjà en stock : <strong id="tri-normal-in-stock" class="text-white">0</strong>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-2xl p-1.5">
+                        <button type="button" onclick="stepTriVariantQty('normal', -1)" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-black flex items-center justify-center transition active:scale-90">-</button>
+                        <span id="tri-qty-normal" class="w-6 text-center text-base font-black text-white">0</span>
+                        <button type="button" onclick="stepTriVariantQty('normal', 1)" class="w-8 h-8 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black flex items-center justify-center transition active:scale-90">+</button>
+                    </div>
+                </div>
+
+                <div id="tri-reverse-card-box" class="rounded-2xl bg-slate-900/95 border border-purple-500/35 p-3.5 flex items-center justify-between gap-2">
+                    <div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <span class="text-sm font-black text-purple-300">Reverse</span>
+                            <span id="tri-reverse-price" class="px-2 py-0.5 rounded-lg bg-purple-500/15 border border-purple-500/30 text-[11px] font-extrabold text-purple-300">Cardmarket 0,03 €</span>
+                        </div>
+                        <div class="text-xs text-slate-400 font-semibold mt-1">
+                            Déjà en stock : <strong id="tri-reverse-in-stock" class="text-white">0</strong>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-2xl p-1.5">
+                        <button type="button" onclick="stepTriVariantQty('reverse', -1)" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-black flex items-center justify-center transition active:scale-90">-</button>
+                        <span id="tri-qty-reverse" class="w-6 text-center text-base font-black text-white">0</span>
+                        <button type="button" onclick="stepTriVariantQty('reverse', 1)" class="w-8 h-8 rounded-xl bg-purple-500 hover:bg-purple-400 text-slate-950 font-black flex items-center justify-center transition active:scale-90">+</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="stepTriCard(-1)" class="py-3 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs sm:text-sm font-extrabold text-white flex items-center justify-center gap-2 transition active:scale-95">
+                    <i class="fa-solid fa-chevron-left text-xs"></i>
+                    <span>Précédent</span>
+                </button>
+                <button type="button" onclick="stepTriCard(1)" class="py-3 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs sm:text-sm font-extrabold text-white flex items-center justify-center gap-2 transition active:scale-95">
+                    <span>Suivant</span>
+                    <i class="fa-solid fa-chevron-right text-xs"></i>
+                </button>
+            </div>
+
+            <button type="button" onclick="validateTriCardAddition()" class="w-full py-3.5 px-4 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white text-sm font-black flex items-center justify-center gap-2 shadow-lg transition active:scale-[0.98]">
+                <i class="fa-solid fa-circle-plus"></i>
+                <span>Valider l'ajout au stock</span>
+            </button>
+
+            <p id="tri-feedback-msg" class="text-center text-xs font-bold text-emerald-400 min-h-[16px]"></p>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE MON STOCK (CLASSEUR) ==================== -->
+    <div id="modal-binder" class="fixed inset-0 z-50 hidden bg-[#0b0f19] overflow-y-auto p-4">
+        <div class="w-full max-w-md mx-auto space-y-3.5 pb-6">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <button type="button" onclick="closeModal('modal-binder')" class="px-3 py-2 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-extrabold text-slate-200 flex items-center gap-1.5 shrink-0 transition">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        <span>Retour</span>
+                    </button>
+                    <div class="min-w-0">
+                        <h2 class="text-base sm:text-lg font-black text-white leading-tight truncate">Mon Stock</h2>
+                        <p id="binder-subtitle" class="text-[11px] text-slate-400 font-semibold truncate">0 exemplaire(s) • 0 carte(s) en coll...</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="openShareModal()" class="px-3 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-xs font-extrabold text-white flex items-center gap-1.5 transition active:scale-95">
+                        <i class="fa-solid fa-share-nodes"></i>
+                        <span>Partager</span>
+                    </button>
+                    <button type="button" onclick="clearStockAction()" title="Vider la collection ou les doublons" aria-label="Vider la collection ou les doublons" class="w-9 h-9 rounded-2xl bg-red-950/60 hover:bg-red-900/70 border border-red-500/40 text-red-400 flex items-center justify-center text-xs transition active:scale-95">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-900 border border-slate-800">
+                <button type="button" id="binder-tab-collection" onclick="switchBinderTab('collection')" class="py-2.5 px-3 rounded-xl bg-blue-600 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition">
+                    <i class="fa-solid fa-floppy-disk"></i>
+                    <span id="binder-tab-collection-label">En collection (0)</span>
+                </button>
+                <button type="button" id="binder-tab-sale" onclick="switchBinderTab('sale')" class="py-2.5 px-3 rounded-xl text-slate-400 hover:text-slate-200 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition">
+                    <i class="fa-solid fa-tag"></i>
+                    <span id="binder-tab-sale-label">Dispo vente/échange (0)</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-[1fr_auto] gap-2">
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass text-slate-500 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+                    <input
+                        id="binder-search-input"
+                        type="text"
+                        oninput="renderBinderModal()"
+                        placeholder="Chercher Pokémon ou numéro..."
+                        class="w-full pl-8 pr-3 py-2.5 rounded-2xl bg-slate-900 border border-slate-800 text-xs font-semibold text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
+                    />
+                </div>
+                <select id="binder-set-filter" onchange="renderBinderModal()" aria-label="Filtrer par collection" class="px-3 py-2.5 rounded-2xl bg-slate-900 border border-slate-800 text-xs font-extrabold text-slate-200 focus:outline-none focus:border-blue-500 max-w-[145px]">
+                    <option value="all">Toutes collections</option>
+                </select>
+            </div>
+
+            <div id="binder-content-area"></div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE MES COLLECTIONS (SÉRIES) ==================== -->
+    <div id="modal-sets" class="fixed inset-0 z-50 hidden bg-[#0b0f19] overflow-y-auto p-4">
+        <div class="w-full max-w-md mx-auto space-y-4 pb-6">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <button type="button" onclick="closeModal('modal-sets')" class="px-3 py-2 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-extrabold text-slate-200 flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        <span>Retour</span>
+                    </button>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-black text-white leading-tight">Mes Collections</h2>
+                        <p id="sets-subtitle" class="text-[11px] text-slate-400 font-semibold">0 série(s) commencée(s)</p>
+                    </div>
+                </div>
+
+                <button type="button" onclick="closeModal('modal-sets'); openTriExpressModal();" class="px-3.5 py-2 rounded-2xl bg-blue-600 hover:bg-blue-500 text-xs font-extrabold text-white flex items-center gap-1.5 transition active:scale-95">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Trier</span>
+                </button>
+            </div>
+
+            <div id="sets-content-area"></div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE VALEUR COLLECTION ==================== -->
+    <div id="modal-value" class="fixed inset-0 z-50 hidden bg-[#0b0f19] overflow-y-auto p-4">
+        <div class="w-full max-w-md mx-auto space-y-4 pb-6">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <button type="button" onclick="closeModal('modal-value')" class="px-3 py-2 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-extrabold text-slate-200 flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        <span>Retour</span>
+                    </button>
+                    <div>
+                        <h2 id="value-screen-title" class="text-base sm:text-lg font-black text-white leading-tight">Valeur Collection</h2>
+                        <p id="modal-value-subtitle" class="text-[11px] text-slate-400 font-semibold">Cote Cardmarket : — €</p>
+                    </div>
+                </div>
+
+                <button type="button" onclick="refreshPricesAction()" class="px-3 py-2 rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-xs font-extrabold text-amber-300 flex items-center gap-1.5 transition active:scale-95">
+                    <i class="fa-solid fa-rotate"></i>
+                    <span>Cotes</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-900 border border-slate-800">
+                <button type="button" id="value-tab-total" onclick="switchValueTab('total')" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold text-slate-400 transition">Totale</button>
+                <button type="button" id="value-tab-collection" onclick="switchValueTab('collection')" class="py-2.5 px-2 rounded-xl bg-blue-600 text-white text-xs sm:text-sm font-extrabold transition">Collection</button>
+                <button type="button" id="value-tab-sale" onclick="switchValueTab('sale')" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold text-slate-400 transition">Vente / Éch.</button>
+            </div>
+
+            <div id="value-content-area"></div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE RADAR D'ÉCHANGE ==================== -->
+    <div id="modal-radar" class="fixed inset-0 z-50 hidden bg-[#0b0f19] overflow-y-auto p-4">
+        <div class="w-full max-w-md mx-auto space-y-4 pb-6">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <button type="button" onclick="closeModal('modal-radar')" class="px-3 py-2 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-extrabold text-slate-200 flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        <span>Retour</span>
+                    </button>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-black text-white leading-tight">Radar d'échange</h2>
+                        <p class="text-[11px] text-slate-400 font-semibold">Compare tes doubles avec tes amis</p>
+                    </div>
+                </div>
+
+                <button type="button" onclick="copyRadarSummary()" class="px-3 py-2 rounded-2xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 text-xs font-extrabold text-cyan-300 flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-copy"></i>
+                    <span id="radar-copy-label">Copier</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-slate-900 border border-slate-800">
+                <button type="button" id="radar-tab-mine" onclick="switchRadarTab('mine')" class="py-2.5 px-3 rounded-xl bg-cyan-600 text-white text-xs sm:text-sm font-extrabold transition">Mes doubles pour eux</button>
+                <button type="button" id="radar-tab-theirs" onclick="switchRadarTab('theirs')" class="py-2.5 px-3 rounded-xl text-slate-400 text-xs sm:text-sm font-extrabold transition">Leurs doubles pour moi</button>
+            </div>
+
+            <select id="radar-friend-select" onchange="renderRadarModal()" aria-label="Filtrer par ami" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-900 border border-slate-800 text-xs font-extrabold text-slate-200 focus:outline-none focus:border-cyan-500">
+                <option value="all">Tous mes amis suivis (0)</option>
+            </select>
+
+            <div id="radar-content-area"></div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE AMIS & CLASSEURS ==================== -->
+    <div id="modal-friends" class="fixed inset-0 z-50 hidden bg-[#0b0f19] overflow-y-auto p-4">
+        <div class="w-full max-w-md mx-auto space-y-4 pb-6">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <button type="button" onclick="closeModal('modal-friends')" class="px-3 py-2 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-extrabold text-slate-200 flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        <span>Retour</span>
+                    </button>
+                    <div>
+                        <h2 class="text-base sm:text-lg font-black text-white leading-tight">Amis &amp; Classeurs</h2>
+                        <p id="friends-count-label" class="text-[11px] text-slate-400 font-semibold">0 ami(s)</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="rounded-3xl bg-slate-900/80 border border-indigo-500/35 p-4 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-black uppercase tracking-wider text-indigo-300">Mon profil &amp; Code Ami</span>
+                    <button type="button" onclick="copyFriendCode()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold flex items-center gap-1.5 transition active:scale-95">
+                        <i class="fa-solid fa-copy"></i>
+                        <span id="copy-friend-code-label">Copier</span>
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <input id="friend-pseudo-input" type="text" value="Dresseur" class="flex-1 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold text-white focus:outline-none focus:border-indigo-500" />
+                    <button type="button" onclick="saveFriendPseudo()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-extrabold text-white transition">
+                        <span id="friend-pseudo-btn-label">OK</span>
+                    </button>
+                </div>
+
+                <div class="px-3.5 py-2.5 rounded-2xl bg-slate-950 border border-slate-800 flex items-center justify-between">
+                    <span class="text-xs text-slate-400 font-semibold">Mon Code Ami :</span>
+                    <span id="my-friend-code" class="text-sm font-black tracking-wider text-indigo-300">POK-U73F8Y</span>
+                </div>
+            </div>
+
+            <div class="rounded-3xl bg-slate-900/80 border border-slate-800 p-4 space-y-2.5">
+                <span class="block text-xs font-black uppercase tracking-wider text-slate-300">Ajouter un ami</span>
+                <div class="flex items-center gap-2">
+                    <input id="add-friend-code-input" type="text" placeholder="Ex: POK-8F3A9C" class="flex-1 px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs font-bold text-white uppercase placeholder:normal-case placeholder:text-slate-500 focus:outline-none focus:border-indigo-500" />
+                    <button type="button" onclick="addFriendByCode()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-xs font-extrabold text-white transition active:scale-95">Ajouter</button>
+                </div>
+                <p id="add-friend-feedback" class="hidden text-xs font-semibold"></p>
+            </div>
+
+            <div id="friends-list-area"></div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE PARTAGER EXCEL / EXPORT ==================== -->
+    <div id="modal-share" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-sm rounded-3xl bg-[#0f1626] border border-slate-800 p-5 space-y-4 shadow-2xl">
+            <div class="flex items-start justify-between gap-2">
+                <div>
+                    <h3 class="text-base font-black text-white">Partager &amp; Exporter</h3>
+                    <p class="text-xs text-slate-400 font-semibold mt-0.5">Génère ton fichier Excel ou ton texte de vente</p>
+                </div>
+                <button type="button" onclick="closeModal('modal-share')" aria-label="Fermer" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-2.5">
+                <button type="button" onclick="promptPriceUpdateBeforeExport('Export Excel (.CSV)')" class="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-black flex items-center justify-between transition active:scale-[0.98]">
+                    <span class="flex items-center gap-2.5">
+                        <i class="fa-solid fa-file-excel text-base"></i>
+                        <span>Télécharger fichier Excel (.CSV)</span>
+                    </span>
+                    <i class="fa-solid fa-download text-xs"></i>
+                </button>
+
+                <button type="button" onclick="promptPriceUpdateBeforeExport('Listing Vinted / WhatsApp')" class="w-full py-3.5 px-4 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-black flex items-center justify-between transition active:scale-[0.98]">
+                    <span class="flex items-center gap-2.5">
+                        <i class="fa-brands fa-whatsapp text-base"></i>
+                        <span>Copier listing Vinted / WhatsApp</span>
+                    </span>
+                    <i class="fa-solid fa-copy text-xs"></i>
+                </button>
+            </div>
+
+            <div id="export-price-popup" class="hidden rounded-2xl bg-[#0b0f19] border border-amber-500/45 p-3.5 space-y-3">
+                <div class="flex items-start gap-2">
+                    <i class="fa-solid fa-rotate text-amber-400 text-sm mt-0.5"></i>
+                    <p id="export-popup-target" class="text-xs font-semibold text-slate-200 leading-relaxed"></p>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="confirmExport(false)" class="py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-extrabold text-slate-200 transition">Exporter tel quel</button>
+                    <button type="button" onclick="confirmExport(true)" class="py-2 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs font-black text-slate-950 transition">Mettre à jour &amp; Exporter</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE INSTALLATION & GUIDE VISUEL ==================== -->
+    <div id="modal-guide" class="fixed inset-0 z-50 hidden bg-[#0b0f19] overflow-y-auto p-4">
+        <div class="w-full max-w-md mx-auto space-y-4 pb-8">
+            <div class="flex items-center justify-between gap-2">
+                <button type="button" onclick="closeModal('modal-guide')" class="px-3.5 py-2 rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-xs font-extrabold text-amber-300 flex items-center gap-1.5 transition">
+                    <i class="fa-solid fa-arrow-left"></i>
+                    <span>Retour</span>
+                </button>
+                <div class="text-right">
+                    <h2 class="text-base sm:text-lg font-black text-white leading-tight">Installation &amp; Guide</h2>
+                    <p class="text-[11px] text-slate-400 font-semibold">Installer l'app et découvrir PokéStock</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-slate-900 border border-slate-800">
+                <button type="button" id="tab-guide-android" onclick="switchGuideTab('android')" class="py-2.5 px-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+                    <i class="fa-brands fa-android"></i>
+                    <span>Android</span>
+                </button>
+                <button type="button" id="tab-guide-apple" onclick="switchGuideTab('apple')" class="py-2.5 px-2 rounded-xl text-slate-400 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+                    <i class="fa-brands fa-apple"></i>
+                    <span>Apple</span>
+                </button>
+                <button type="button" id="tab-guide-save" onclick="switchGuideTab('save')" class="py-2.5 px-2 rounded-xl text-slate-400 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
+                    <i class="fa-solid fa-book-open"></i>
+                    <span>Guide Visuel</span>
+                </button>
+            </div>
+
+            <div id="panel-guide-android" class="rounded-3xl bg-slate-900/80 border border-slate-800 p-5 space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <h3 class="text-base font-black text-white">Installer sur Android</h3>
+                    <button type="button" onclick="copyAppLink()" class="px-3 py-1.5 rounded-xl bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 text-xs font-extrabold">
+                        <span id="copy-link-label-android">Copier le lien</span>
+                    </button>
+                </div>
+                <ol class="space-y-2.5 text-xs sm:text-sm text-slate-300 leading-relaxed list-decimal list-inside">
+                    <li>Ouvre l'application dans <strong>Google Chrome</strong>.</li>
+                    <li>Appuie sur les <strong>3 petits points ⋮</strong> en haut à droite.</li>
+                    <li>Appuie sur <strong>« Installer l'application »</strong> ou <strong>« Ajouter à l'écran d'accueil »</strong>.</li>
+                    <li>Valide : l'icône <strong>PokéStock</strong> apparaît sur ton téléphone.</li>
+                </ol>
+            </div>
+
+            <div id="panel-guide-apple" class="hidden rounded-3xl bg-slate-900/80 border border-slate-800 p-5 space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <h3 class="text-base font-black text-white">Installer sur iPhone (iOS)</h3>
+                    <button type="button" onclick="copyAppLink()" class="px-3 py-1.5 rounded-xl bg-blue-600/20 border border-blue-500/40 text-blue-300 text-xs font-extrabold">
+                        <span id="copy-link-label-apple">Copier le lien</span>
+                    </button>
+                </div>
+                <ol class="space-y-2.5 text-xs sm:text-sm text-slate-300 leading-relaxed list-decimal list-inside">
+                    <li>Ouvre le lien dans <strong>Safari</strong> (obligatoire sur iPhone).</li>
+                    <li>Appuie sur le bouton <strong>Partager</strong> en bas au centre.</li>
+                    <li>Descends et appuie sur <strong>« Sur l'écran d'accueil »</strong>.</li>
+                    <li>Appuie sur <strong>Ajouter</strong> en haut à droite.</li>
+                </ol>
+            </div>
+
+            <div id="panel-guide-save" class="hidden rounded-3xl bg-[#0b0f19] border border-slate-800 overflow-hidden shadow-2xl">
+                <div class="p-4 text-center bg-gradient-to-b from-[#161e31] to-[#0b0f19] border-b border-slate-800">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-500/15 border border-red-500/30 text-red-400 text-[10px] font-black uppercase tracking-wider mb-1.5">
+                        <i class="fa-solid fa-book-open"></i> Guide Rapide d'Utilisation
+                    </span>
+                    <h3 class="text-2xl font-black text-white">Poké<span class="text-red-500">Stock</span></h3>
+                    <p class="text-[11px] text-slate-400 font-semibold mt-0.5">🇫🇷 FR • 🇯🇵 JAP • 🇰🇷 COR • 🇺🇸 EN • Cotes Cardmarket • Cloud &amp; Excel</p>
+                </div>
+
+                <div class="p-3.5 space-y-3.5">
+                    <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-3 space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <span class="text-[10px] font-black uppercase tracking-wider text-red-400">01 • Écran d'Accueil</span>
+                                <h4 class="text-sm font-black text-white">Ton tableau de bord complet</h4>
+                            </div>
+                            <span class="w-7 h-7 rounded-xl bg-red-500/15 border border-red-500/30 text-red-400 flex items-center justify-center text-xs shrink-0">
+                                <i class="fa-solid fa-house"></i>
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Suis en direct tes <strong class="text-emerald-400">cartes</strong>, tes <strong class="text-blue-400">séries</strong>, la <strong class="text-amber-400">cote</strong> (masquable via l'icône <strong class="text-amber-300">œil</strong>) et ton <strong class="text-cyan-400">Radar d'échange</strong>. Appuie sur la <strong class="text-red-400">Pokéball centrale</strong> pour trier.
+                        </p>
+
+                        <!-- Aperçu visuel de l'écran d'accueil -->
+                        <div class="bg-[#0b0f19] border border-slate-800 rounded-xl p-2.5 space-y-2 text-center shadow-inner">
+                            <div class="flex items-center justify-between px-0.5">
+                                <span class="text-[7px] font-extrabold px-1.5 py-0.5 rounded-full bg-indigo-950/80 text-indigo-300 border border-indigo-500/40">
+                                    <i class="fa-solid fa-user-circle text-[6px] mr-0.5"></i>Connexion Cloud
+                                </span>
+                                <span class="text-[7px] px-1.5 py-0.5 rounded-full bg-slate-900 text-emerald-400 border border-emerald-500/30 font-bold">
+                                    🇫🇷 FR • 🇯🇵 JAP • 🇰🇷 COR • 🇺🇸 EN
+                                </span>
+                            </div>
+
+                            <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5">
+                                <div class="flex flex-col gap-1.5">
+                                    <div class="bg-slate-900/90 border border-emerald-500/35 rounded-xl py-1.5 px-1.5 flex flex-col items-center">
+                                        <span class="text-xs font-black text-emerald-400 leading-none">142</span>
+                                        <span class="text-[7px] text-slate-300 font-semibold mt-0.5">Cartes totales</span>
+                                    </div>
+                                    <div class="bg-slate-900/90 border border-blue-500/30 rounded-xl py-1.5 px-1.5 flex flex-col items-center">
+                                        <span class="text-xs font-black text-blue-400 leading-none">8</span>
+                                        <span class="text-[7px] text-slate-300 font-semibold mt-0.5">Séries</span>
+                                    </div>
+                                </div>
+
+                                <div class="w-11 h-11 p-1 rounded-full bg-slate-900 border border-slate-700/80 flex items-center justify-center">
+                                    <div class="w-7 h-7 rounded-full border-[2px] border-slate-950 overflow-hidden relative">
+                                        <div class="h-1/2 bg-gradient-to-b from-red-500 to-red-600"></div>
+                                        <div class="h-1/2 bg-gradient-to-b from-slate-100 to-slate-300"></div>
+                                        <div class="absolute top-1/2 inset-x-0 h-[2px] -translate-y-1/2 bg-slate-950"></div>
+                                        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-white border-[2px] border-slate-950"></div>
+                                    </div>
+                                </div>
+
+                                <div class="flex flex-col gap-1.5">
+                                    <div class="bg-slate-900/90 border border-amber-500/35 rounded-xl py-1.5 px-1.5 flex flex-col items-center relative">
+                                        <span class="absolute top-1 right-1 w-3.5 h-3.5 rounded bg-amber-500/20 text-[6px] text-amber-300 flex items-center justify-center">
+                                            <i class="fa-solid fa-eye"></i>
+                                        </span>
+                                        <span class="text-xs font-black text-amber-400 leading-none mt-0.5">380 €</span>
+                                        <span class="text-[7px] text-slate-300 font-semibold mt-0.5">Valeur totale</span>
+                                    </div>
+                                    <div class="bg-slate-900/90 border border-cyan-500/35 rounded-xl py-1.5 px-1.5 flex flex-col items-center">
+                                        <span class="text-xs font-black text-cyan-400 leading-none">5</span>
+                                        <span class="text-[7px] text-slate-300 font-semibold mt-0.5">Radar d'échange</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-1 text-[7px] font-bold text-slate-200 pt-0.5">
+                                <div class="py-1 px-1.5 rounded-lg bg-slate-900 border border-slate-700/80">Amis &amp; Classeurs</div>
+                                <div class="py-1 px-1.5 rounded-lg bg-gradient-to-r from-red-950/90 to-emerald-950/70 border border-red-500/45 text-white">Installation &amp; Tuto</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-3 space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <span class="text-[10px] font-black uppercase tracking-wider text-blue-400">02 • Tri Express</span>
+                                <h4 class="text-sm font-black text-white">Saisis tes cartes à toute vitesse</h4>
+                            </div>
+                            <span class="w-7 h-7 rounded-xl bg-blue-500/15 border border-blue-500/30 text-blue-400 flex items-center justify-center text-xs shrink-0">
+                                <i class="fa-solid fa-bolt"></i>
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Choisis la <strong class="text-white">série</strong>, tape le <strong class="text-blue-400">numéro</strong>, règle les quantités <strong class="text-white">Normale</strong> / <strong class="text-purple-300">Reverse</strong> (avec cote Cardmarket auto) puis appuie sur <strong class="text-amber-400">Valider l'ajout</strong>.
+                        </p>
+
+                        <!-- Aperçu visuel du Tri Express (Morpeko-ex 117/120) -->
+                        <div class="bg-[#0b0f19] border border-slate-800 rounded-xl p-2 space-y-1.5 text-left shadow-inner">
+                            <div class="grid grid-cols-3 gap-1 items-center pb-1 border-b border-slate-800/80">
+                                <div class="py-1 px-1 rounded-lg bg-slate-900 border border-slate-800 text-[8px] font-extrabold text-slate-300 text-center">
+                                    Liste <span class="bg-blue-600 text-white px-1 rounded-full text-[6.5px]">12</span>
+                                </div>
+                                <div class="py-0.5 px-1 rounded-lg bg-slate-900/90 border border-slate-800 text-center">
+                                    <div class="text-[8px] font-extrabold text-white leading-none">Accueil</div>
+                                    <div class="text-[5.5px] font-bold text-emerald-400">🇫🇷 FR • 🇯🇵 JAP • 🇰🇷 COR • 🇺🇸 EN</div>
+                                </div>
+                                <div class="py-1 px-1 rounded-lg bg-emerald-600 text-[8px] font-extrabold text-white text-center">Excel</div>
+                            </div>
+
+                            <div class="bg-slate-900/90 border border-slate-800 rounded-lg px-2 py-1 flex items-center justify-between">
+                                <span class="text-[7.5px] font-extrabold uppercase text-blue-400">Collection</span>
+                                <span class="text-[8.5px] font-bold text-white truncate">Nuit Noire (117/120)</span>
+                            </div>
+
+                            <div class="bg-slate-900/90 border border-slate-800 rounded-lg px-2 py-1 flex items-center justify-between">
+                                <div>
+                                    <span class="block text-[6.5px] font-extrabold uppercase text-slate-400 leading-none">Pokémon / Carte</span>
+                                    <span class="text-[10px] font-black text-white">Morpeko-ex</span>
+                                </div>
+                                <span class="text-[7px] font-bold px-1.5 py-0.5 rounded bg-slate-950 text-amber-300 border border-amber-500/30">Illustration spéciale rare</span>
+                            </div>
+
+                            <div class="grid grid-cols-2 gap-1.5 items-stretch">
+                                <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-1.5 flex flex-col items-center justify-center text-center">
+                                    <span class="text-[6.5px] font-extrabold uppercase text-slate-400">Numéro</span>
+                                    <div class="flex items-center gap-1 my-0.5">
+                                        <span class="px-2 py-0.5 rounded bg-slate-950 border border-blue-500/70 text-[11px] font-black text-white">117</span>
+                                        <span class="text-[8.5px] font-bold text-slate-400">/ 120</span>
+                                    </div>
+                                    <span class="text-[6px] text-slate-400 mt-0.5">Nuit Noire • SAR</span>
+                                </div>
+
+                                <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-1.5 flex items-center justify-center">
+                                    <img
+                                        src="https://assets.tcgdex.net/fr/me/me05/117/high.webp"
+                                        alt="Carte Morpeko-ex 117/120"
+                                        onerror="this.onerror=null;this.src='https://assets.tcgdex.net/en/me/me05/117/high.webp';"
+                                        class="w-16 h-22 object-cover rounded-lg border border-slate-600/70"
+                                    />
+                                </div>
+                            </div>
+
+                            <div class="bg-slate-900/95 border border-amber-500/35 rounded-lg px-2 py-1 flex items-center justify-between">
+                                <div>
+                                    <span class="text-[9px] font-black text-amber-300">Illustration spéciale rare</span>
+                                    <span class="ml-1 text-[7px] font-extrabold px-1 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">44,20 €</span>
+                                </div>
+                                <div class="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded px-1 py-0.5 text-[9px] font-black">
+                                    <span class="text-slate-400">-</span>
+                                    <span class="text-amber-400 px-1">1</span>
+                                    <span class="text-amber-400">+</span>
+                                </div>
+                            </div>
+
+                            <div class="w-full py-1 rounded-lg bg-amber-600 text-center text-[8.5px] font-black text-white">
+                                <i class="fa-solid fa-circle-plus text-[7px] mr-1"></i>Valider l'ajout au stock (+1)
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-3 space-y-1.5">
+                        <span class="text-[10px] font-black uppercase tracking-wider text-emerald-400">03 • Stock Intelligent</span>
+                        <h4 class="text-sm font-black text-white">Doublons séparés automatiquement</h4>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Dès que tu as <strong class="text-white">×2 ou plus</strong> d'une carte, <strong class="text-blue-400">1 exemplaire</strong> reste dans ta collection et le surplus part en <strong class="text-emerald-400">Dispo vente / échange</strong>.
+                        </p>
+                    </div>
+
+                    <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-3 space-y-1.5">
+                        <span class="text-[10px] font-black uppercase tracking-wider text-cyan-400">04 • Amis &amp; Radar d'échange</span>
+                        <h4 class="text-sm font-black text-white">Compare tes doubles en temps réel</h4>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Partage ton <strong class="text-indigo-300">Code Ami (POK-XXXXXX)</strong> : le <strong class="text-cyan-400">Radar d'échange</strong> liste instantanément tes doublons qui manquent à tes amis (et inversement).
+                        </p>
+                    </div>
+
+                    <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-3 space-y-1.5">
+                        <span class="text-[10px] font-black uppercase tracking-wider text-amber-400">05 • Cotes, Excel &amp; Cloud</span>
+                        <h4 class="text-sm font-black text-white">Prix à jour, export &amp; synchro Cloud</h4>
+                        <p class="text-xs text-slate-300 leading-relaxed">
+                            Actualise les cotes en un clic, profite de la <strong class="text-amber-300">pop-up de mise à jour des prix</strong> avant l'export <strong class="text-emerald-400">Excel (.XLSX)</strong> ou <strong class="text-blue-400">Vinted / WhatsApp</strong>, et retrouve ta collection partout via ton <strong class="text-indigo-300">Compte Cloud</strong>.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="px-4 py-2.5 bg-slate-950 border-t border-slate-800 flex items-center justify-between text-[10px] font-bold text-slate-400">
+                    <span>Poké<span class="text-red-500">Stock</span> by ZE_Capman</span>
+                    <span class="text-emerald-400">pokestock-tcg.github.io/app</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE INFORMATION ==================== -->
+    <div id="modal-info" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-sm rounded-3xl bg-[#0f1626] border border-slate-800 p-5 space-y-4 shadow-2xl">
+            <div class="flex items-start justify-between gap-2">
+                <h3 id="info-modal-title" class="text-base font-black text-white">Information</h3>
+                <button type="button" onclick="closeModal('modal-info')" aria-label="Fermer" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <p id="info-modal-body" class="text-xs sm:text-sm text-slate-300 leading-relaxed"></p>
+            <button type="button" onclick="closeModal('modal-info')" class="w-full py-2.5 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white text-xs sm:text-sm font-extrabold transition">
+                Fermer
+            </button>
+        </div>
+    </div>
+
     <!-- ==================== MODALE COMPTE CLOUD ==================== -->
     <div id="modal-cloud" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="w-full max-w-sm rounded-3xl bg-[#0f1626] border border-slate-800 p-5 space-y-4 shadow-2xl">
@@ -182,6 +839,28 @@
                 <i class="fa-brands fa-google text-red-500 text-base"></i>
                 <span>Continuer avec Google</span>
             </button>
+
+            <div id="google-account-picker" class="hidden rounded-2xl bg-[#0b0f19] border border-indigo-500/40 p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-extrabold text-indigo-300 flex items-center gap-1.5">
+                        <i class="fa-brands fa-google text-red-400"></i>
+                        <span>Choisir un compte Google</span>
+                    </span>
+                    <button type="button" onclick="toggleGoogleAccountPicker(false)" class="text-[11px] text-slate-400 hover:text-white font-bold">Annuler</button>
+                </div>
+                <div id="google-saved-accounts-list" class="space-y-1.5"></div>
+                <div class="flex items-center gap-2">
+                    <input
+                        id="google-email-input"
+                        type="email"
+                        placeholder="ton.nom@gmail.com"
+                        class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-semibold text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-500"
+                    />
+                    <button type="button" onclick="confirmGoogleAccountSignIn()" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold shrink-0 transition active:scale-95">
+                        Valider
+                    </button>
+                </div>
+            </div>
 
             <div class="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-500">
                 <span class="flex-1 h-px bg-slate-800"></span>
@@ -218,722 +897,9 @@
             <p class="text-[11px] text-slate-400 text-center leading-relaxed pt-1">
                 Tes cartes déjà présentes sur ce téléphone seront automatiquement fusionnées dans ton compte lors de la connexion.
             </p>
-        </div>
-    </div>
 
-    <!-- ==================== MODALE TRI EXPRESS ==================== -->
-    <div id="modal-tri-express" class="fixed inset-0 z-50 hidden bg-[#0b0f19] overflow-y-auto p-4 sm:p-6">
-        <div class="w-full max-w-md mx-auto space-y-4 pb-8">
-            <div class="grid grid-cols-3 gap-2 items-center">
-                <button type="button" onclick="closeModal('modal-tri-express'); openBinderModal();" class="py-2.5 px-3 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 text-xs font-extrabold flex items-center justify-center gap-1.5 transition active:scale-95">
-                    <i class="fa-solid fa-list-ul text-slate-400"></i>
-                    <span>Liste</span>
-                    <span id="tri-list-badge" class="px-1.5 py-0.5 rounded-full bg-blue-600 text-[10px] font-black text-white">0</span>
-                </button>
-
-                <button type="button" onclick="closeModal('modal-tri-express')" class="py-2 px-3 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-center transition active:scale-95">
-                    <div class="text-xs font-extrabold text-white leading-tight"><i class="fa-solid fa-house text-red-400 mr-1"></i>Accueil</div>
-                    <div class="text-[9px] font-bold text-emerald-400 leading-tight">FR • JAP • COR • EN</div>
-                </button>
-
-                <button type="button" onclick="closeModal('modal-tri-express'); openShareModal();" class="py-2.5 px-3 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition active:scale-95">
-                    <i class="fa-solid fa-file-excel"></i>
-                    <span>Excel</span>
-                </button>
-            </div>
-
-            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 space-y-1.5">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-blue-400">Collection</span>
-                    <div class="flex items-center gap-1.5">
-                        <span id="tri-api-status" class="text-[10px] font-semibold text-emerald-400">API TCGdex • Cardmarket</span>
-                        <select id="tri-lang-select" onchange="onTriLangChange(this.value)" aria-label="Langue des cartes" class="px-2 py-0.5 rounded-lg bg-slate-950 border border-slate-700 text-[10px] font-black text-amber-300 focus:outline-none">
-                            <option value="fr" class="bg-slate-900">🇫🇷 FR</option>
-                            <option value="en" class="bg-slate-900">🇺🇸 EN</option>
-                            <option value="ja" class="bg-slate-900">🇯🇵 JAP</option>
-                            <option value="ko" class="bg-slate-900">🇰🇷 COR</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="relative">
-                    <i class="fa-solid fa-magnifying-glass text-slate-500 text-[11px] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-                    <input
-                        id="tri-set-search-input"
-                        type="text"
-                        oninput="onTriSetSearchInput(this.value)"
-                        placeholder="Filtrer une collection (ex: Nuit Noire, ME05...)"
-                        class="w-full bg-slate-950/70 border border-slate-800 rounded-xl pl-7 pr-7 py-1.5 text-xs font-semibold text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
-                    />
-                    <button
-                        type="button"
-                        id="tri-set-search-clear"
-                        onclick="clearTriSetSearch()"
-                        aria-label="Effacer la recherche de collection"
-                        class="hidden text-slate-400 hover:text-white text-[11px] absolute right-2.5 top-1/2 -translate-y-1/2"
-                    >
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
-                </div>
-                <select id="tri-set-select" onchange="onTriSetChange()" class="w-full bg-slate-950/70 border border-slate-800 rounded-xl px-2.5 py-2 text-xs sm:text-sm font-extrabold text-white focus:outline-none focus:border-blue-500">
-                    <option value="me05" class="bg-slate-900">Chargement des collections...</option>
-                </select>
-            </div>
-
-            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between gap-2">
-                <div class="min-w-0">
-                    <span class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Pokémon / Carte</span>
-                    <span id="tri-card-name" class="text-base font-black text-white truncate block">Tropius</span>
-                </div>
-                <span id="tri-card-rarity" class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-950 text-amber-300 border border-amber-500/30 shrink-0">
-                    Commune
-                </span>
-            </div>
-
-            <div class="grid grid-cols-2 gap-3 items-stretch">
-                <div onclick="focusTriCardNumber()" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 flex flex-col items-center justify-center text-center cursor-pointer">
-                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Numéro de carte</span>
-                    <div class="flex items-center justify-center gap-1.5 my-2">
-                        <input
-                            id="tri-card-number-input"
-                            type="text"
-                            inputmode="numeric"
-                            pattern="[0-9]*"
-                            value="1"
-                            oninput="onTriNumberInput(this.value)"
-                            onchange="onTriNumberInput(this.value)"
-                            class="w-16 px-2 py-1 rounded-xl bg-slate-950 border border-blue-500/70 text-center text-xl font-black text-white focus:outline-none"
-                        />
-                        <span id="tri-card-total" class="text-sm font-bold text-slate-400">/ 120</span>
-                    </div>
-                    <span class="text-[10px] text-slate-400">Appuie sur le chiffre pour saisir</span>
-                </div>
-
-                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 flex items-center justify-center">
-                    <img
-                        id="tri-card-preview-img"
-                        src="https://assets.tcgdex.net/fr/me/me05/1/high.webp"
-                        alt="Aperçu carte Tropius 1/120"
-                        data-fallback-step="0"
-                        onerror="handleTriCardImgError(this)"
-                        class="w-24 h-32 object-cover rounded-xl border border-slate-700/80 shadow-lg"
-                    />
-                </div>
-            </div>
-
-            <div class="space-y-2">
-                <div class="bg-slate-900/95 border border-amber-500/35 rounded-2xl p-3 flex items-center justify-between gap-2">
-                    <div>
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <span id="tri-normal-rarity-label" class="text-xs font-black text-amber-300">Commune</span>
-                            <span id="tri-normal-price" class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 border border-amber-500/30">Cardmarket 0,03 €</span>
-                        </div>
-                        <p class="text-[11px] text-slate-400 mt-1">Déjà en stock : <strong id="tri-normal-in-stock" class="text-white">0</strong></p>
-                    </div>
-
-                    <div class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl px-2 py-1.5 shrink-0">
-                        <button type="button" onclick="stepTriVariantQty('normal', -1)" aria-label="Diminuer la quantité Normale" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-black text-sm flex items-center justify-center transition">-</button>
-                        <span id="tri-qty-normal" class="w-6 text-center text-sm font-black text-amber-400">0</span>
-                        <button type="button" onclick="stepTriVariantQty('normal', 1)" aria-label="Augmenter la quantité Normale" class="w-7 h-7 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm flex items-center justify-center transition">+</button>
-                    </div>
-                </div>
-
-                <div id="tri-reverse-card-box" class="bg-slate-900/95 border border-purple-500/35 rounded-2xl p-3 flex items-center justify-between gap-2">
-                    <div>
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <span class="text-xs font-black text-purple-300">Reverse</span>
-                            <span id="tri-reverse-price" class="text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-purple-500/15 text-purple-300 border border-purple-500/30">Cardmarket 0,03 €</span>
-                        </div>
-                        <p class="text-[11px] text-slate-400 mt-1">Déjà en stock : <strong id="tri-reverse-in-stock" class="text-white">0</strong></p>
-                    </div>
-
-                    <div class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl px-2 py-1.5 shrink-0">
-                        <button type="button" onclick="stepTriVariantQty('reverse', -1)" aria-label="Diminuer la quantité Reverse" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-black text-sm flex items-center justify-center transition">-</button>
-                        <span id="tri-qty-reverse" class="w-6 text-center text-sm font-black text-purple-300">0</span>
-                        <button type="button" onclick="stepTriVariantQty('reverse', 1)" aria-label="Augmenter la quantité Reverse" class="w-7 h-7 rounded-lg bg-purple-500 hover:bg-purple-400 text-white font-black text-sm flex items-center justify-center transition">+</button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2.5">
-                <button type="button" onclick="stepTriCard(-1)" class="py-3 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition active:scale-[0.98]">
-                    <i class="fa-solid fa-chevron-left text-xs"></i>
-                    <span>Précédent</span>
-                </button>
-                <button type="button" onclick="stepTriCard(1)" class="py-3 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition active:scale-[0.98]">
-                    <span>Suivant</span>
-                    <i class="fa-solid fa-chevron-right text-xs"></i>
-                </button>
-            </div>
-
-            <button type="button" onclick="validateTriCardAddition()" class="w-full py-3.5 px-4 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white text-xs sm:text-sm font-black flex items-center justify-center gap-2 shadow-lg transition active:scale-[0.99]">
-                <i class="fa-solid fa-circle-plus"></i>
-                <span>Valider l'ajout au stock</span>
-            </button>
-            <p id="tri-feedback-msg" class="text-center text-xs font-bold text-emerald-400 min-h-[16px]"></p>
-        </div>
-    </div>
-
-    <!-- ==================== MODALE MON STOCK ==================== -->
-    <div id="modal-binder" class="fixed inset-0 z-50 hidden bg-[#0b0f19] overflow-y-auto p-4 sm:p-6">
-        <div class="w-full max-w-md mx-auto space-y-4 pb-8">
-            <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-3 min-w-0">
-                    <button type="button" onclick="closeModal('modal-binder')" class="px-4 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-amber-300 text-xs sm:text-sm font-extrabold flex items-center gap-2 shrink-0 transition active:scale-95">
-                        <i class="fa-solid fa-arrow-left"></i>
-                        <span>Retour</span>
-                    </button>
-                    <div class="min-w-0">
-                        <h3 class="text-base sm:text-lg font-black text-white leading-tight truncate">Mon Stock</h3>
-                        <p id="binder-subtitle" class="text-xs text-slate-400 font-semibold truncate">0 exemplaire(s) • 0 carte(s) en collection</p>
-                    </div>
-                </div>
-
-                <div class="flex items-center gap-2 shrink-0">
-                    <button type="button" onclick="closeModal('modal-binder'); openShareModal();" class="px-3.5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5 transition active:scale-95">
-                        <i class="fa-solid fa-share-nodes"></i>
-                        <span>Partager</span>
-                    </button>
-                    <button type="button" onclick="clearStockAction()" title="Vider le stock" aria-label="Vider le stock" class="w-9 h-9 rounded-2xl bg-red-950/60 hover:bg-red-900/70 border border-red-500/35 text-red-400 flex items-center justify-center text-xs transition active:scale-95">
-                        <i class="fa-solid fa-trash-can"></i>
-                    </button>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-1.5 bg-slate-900/80 border border-slate-800 p-1.5 rounded-2xl">
-                <button type="button" id="binder-tab-collection" onclick="switchBinderTab('collection')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition">
-                    <i class="fa-solid fa-book-bookmark"></i>
-                    <span id="binder-tab-collection-label">En collection (0)</span>
-                </button>
-                <button type="button" id="binder-tab-sale" onclick="switchBinderTab('sale')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1.5 transition">
-                    <i class="fa-solid fa-tag"></i>
-                    <span id="binder-tab-sale-label">Dispo vente/échange (0)</span>
-                </button>
-            </div>
-
-            <div class="grid grid-cols-[1fr_auto] gap-2">
-                <div class="relative">
-                    <i class="fa-solid fa-magnifying-glass text-slate-500 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                    <input
-                        id="binder-search-input"
-                        type="text"
-                        oninput="renderBinderModal()"
-                        placeholder="Chercher Pokémon ou numéro..."
-                        class="w-full pl-9 pr-3.5 py-2.5 rounded-2xl bg-slate-900/80 border border-slate-800 text-xs sm:text-sm font-semibold text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
-                    />
-                </div>
-                <select id="binder-set-filter" onchange="renderBinderModal()" class="px-3 py-2.5 rounded-2xl bg-slate-900/80 border border-slate-800 text-xs font-bold text-slate-200 focus:outline-none">
-                    <option value="all">Toutes collectio...</option>
-                </select>
-            </div>
-
-            <div id="binder-content-area"></div>
-        </div>
-    </div>
-
-    <!-- ==================== MODALE VALEUR COLLECTION ==================== -->
-    <div id="modal-value" class="fixed inset-0 z-50 hidden bg-[#0b0f19] overflow-y-auto p-4 sm:p-6">
-        <div class="w-full max-w-md mx-auto space-y-4 pb-8">
-            <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-3 min-w-0">
-                    <button type="button" onclick="closeModal('modal-value')" class="px-4 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-amber-300 text-xs sm:text-sm font-extrabold flex items-center gap-2 shrink-0 transition active:scale-95">
-                        <i class="fa-solid fa-arrow-left"></i>
-                        <span>Retour</span>
-                    </button>
-                    <div class="min-w-0">
-                        <h3 id="value-screen-title" class="text-base sm:text-lg font-black text-white leading-tight truncate">Valeur Collection</h3>
-                        <p id="modal-value-subtitle" class="text-xs text-amber-400 font-semibold truncate">Cote Cardmarket collection (1 ex./carte) : — €</p>
-                    </div>
-                </div>
-                <button type="button" onclick="refreshPricesAction()" class="px-3.5 py-2.5 rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 text-xs font-extrabold flex items-center gap-1.5 shrink-0 transition active:scale-95">
-                    <i class="fa-solid fa-rotate"></i>
-                    <span>Cotes</span>
-                </button>
-            </div>
-
-            <div class="grid grid-cols-3 gap-1.5 bg-slate-900/80 border border-slate-800 p-1.5 rounded-2xl">
-                <button type="button" id="value-tab-total" onclick="switchValueTab('total')" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition">Total</button>
-                <button type="button" id="value-tab-collection" onclick="switchValueTab('collection')" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition">Collection</button>
-                <button type="button" id="value-tab-sale" onclick="switchValueTab('sale')" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-extrabold transition">Vente / Éch.</button>
-            </div>
-
-            <div id="value-content-area"></div>
-        </div>
-    </div>
-
-    <!-- ==================== MODALE MES COLLECTIONS (SÉRIES) ==================== -->
-    <div id="modal-sets" class="fixed inset-0 z-50 hidden bg-[#0b0f19] overflow-y-auto p-4 sm:p-6">
-        <div class="w-full max-w-md mx-auto space-y-4 pb-8">
-            <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-3 min-w-0">
-                    <button type="button" onclick="closeModal('modal-sets')" class="px-4 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-amber-300 text-xs sm:text-sm font-extrabold flex items-center gap-2 shrink-0 transition active:scale-95">
-                        <i class="fa-solid fa-arrow-left"></i>
-                        <span>Retour</span>
-                    </button>
-                    <div class="min-w-0">
-                        <h3 class="text-base sm:text-lg font-black text-white leading-tight truncate">Mes Collections</h3>
-                        <p id="sets-subtitle" class="text-xs text-slate-400 font-semibold truncate">0 série(s) commencée(s)</p>
-                    </div>
-                </div>
-                <button type="button" onclick="closeModal('modal-sets'); openTriExpressModal();" class="px-4 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shrink-0 transition active:scale-95">
-                    <span>+ Trier</span>
-                </button>
-            </div>
-
-            <div id="sets-content-area"></div>
-        </div>
-    </div>
-
-    <!-- ==================== MODALE RADAR D'ÉCHANGE ==================== -->
-    <div id="modal-radar" class="fixed inset-0 z-50 hidden bg-[#0b0f19] overflow-y-auto p-4 sm:p-6">
-        <div class="w-full max-w-md mx-auto space-y-4 pb-8">
-            <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-3 min-w-0">
-                    <button type="button" onclick="closeModal('modal-radar')" class="px-4 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-amber-300 text-xs sm:text-sm font-extrabold flex items-center gap-2 shrink-0 transition active:scale-95">
-                        <i class="fa-solid fa-arrow-left"></i>
-                        <span>Retour</span>
-                    </button>
-                    <div class="min-w-0">
-                        <h3 class="text-base sm:text-lg font-black text-white leading-tight truncate">Radar d'échange</h3>
-                        <p class="text-xs text-cyan-400 font-semibold truncate">Doublons dispo (≥ 2) uniquement</p>
-                    </div>
-                </div>
-                <button type="button" onclick="copyRadarSummary()" class="px-3.5 py-2.5 rounded-2xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-extrabold flex items-center gap-1.5 shrink-0 transition active:scale-95">
-                    <i class="fa-regular fa-copy"></i>
-                    <span id="radar-copy-label">Copier</span>
-                </button>
-            </div>
-
-            <div class="grid grid-cols-2 gap-1.5 bg-slate-900/80 border border-slate-800 p-1.5 rounded-2xl">
-                <button type="button" id="radar-tab-mine" onclick="switchRadarTab('mine')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition">
-                    Mes doublons (0)
-                </button>
-                <button type="button" id="radar-tab-theirs" onclick="switchRadarTab('theirs')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition">
-                    Leurs doublons (0)
-                </button>
-            </div>
-
-            <div class="grid grid-cols-[1fr_auto] gap-2">
-                <select id="radar-friend-select" onchange="renderRadarModal()" class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-900 border border-slate-800 text-xs sm:text-sm font-bold text-white focus:outline-none">
-                    <option value="all">Tous mes amis suivis (0)</option>
-                </select>
-                <select id="radar-set-filter" onchange="renderRadarModal()" class="px-3.5 py-2.5 rounded-2xl bg-slate-900 border border-slate-800 text-xs sm:text-sm font-bold text-white focus:outline-none">
-                    <option value="all">Série</option>
-                </select>
-            </div>
-
-            <div id="radar-content-area"></div>
-        </div>
-    </div>
-
-    <!-- ==================== MODALE AMIS & CLASSEURS ==================== -->
-    <div id="modal-friends" class="fixed inset-0 z-50 hidden bg-[#0b0f19] overflow-y-auto p-4 sm:p-6">
-        <div class="w-full max-w-md mx-auto space-y-4 pb-8">
-            <div class="flex items-center gap-3">
-                <button type="button" onclick="closeModal('modal-friends')" class="px-4 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-amber-300 text-xs sm:text-sm font-extrabold flex items-center gap-2 shrink-0 transition active:scale-95">
-                    <i class="fa-solid fa-arrow-left"></i>
-                    <span>Retour</span>
-                </button>
-                <div class="min-w-0">
-                    <h3 class="text-base sm:text-lg font-black text-white leading-tight truncate">Amis &amp; Classeurs</h3>
-                    <p class="text-xs text-emerald-400 font-semibold truncate">Classeur synchronisé en direct</p>
-                </div>
-            </div>
-
-            <div class="bg-slate-900/75 border border-slate-800 rounded-3xl p-4 space-y-3.5">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Mon profil partagé</span>
-                    <span class="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[11px] font-bold flex items-center gap-1.5">
-                        <i class="fa-solid fa-wifi text-[10px]"></i>
-                        <span>Temps réel</span>
-                    </span>
-                </div>
-
-                <div class="flex items-center gap-2">
-                    <input
-                        id="friend-pseudo-input"
-                        type="text"
-                        value="Dresseur"
-                        class="flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl bg-[#0b0f19] border border-slate-800 text-sm font-bold text-white focus:outline-none"
-                    />
-                    <button type="button" onclick="saveFriendPseudo()" class="px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-extrabold shrink-0 transition active:scale-95">
-                        <span id="friend-pseudo-btn-label">OK</span>
-                    </button>
-                </div>
-
-                <div class="bg-[#0b0f19]/90 border border-slate-800/90 rounded-2xl p-3 flex items-center justify-between gap-2">
-                    <div class="min-w-0">
-                        <span class="block text-[11px] text-slate-400 font-semibold">Mon Code Ami à envoyer :</span>
-                        <span id="my-friend-code" class="text-sm sm:text-base font-black tracking-wider text-indigo-300">POK-U73F8Y</span>
-                    </div>
-                    <button type="button" onclick="copyFriendCode()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-extrabold flex items-center gap-1.5 shrink-0 transition active:scale-95">
-                        <i class="fa-regular fa-copy"></i>
-                        <span id="copy-friend-code-label">Copier</span>
-                    </button>
-                </div>
-            </div>
-
-            <div class="bg-slate-900/75 border border-slate-800 rounded-3xl p-4 space-y-3">
-                <span class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-400">Ajouter un ami via son code</span>
-                <div class="flex items-center gap-2">
-                    <input
-                        id="add-friend-code-input"
-                        type="text"
-                        placeholder="COLLE LE CODE (EX: POK-8F3A9C)"
-                        class="flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl bg-[#0b0f19] border border-slate-800 text-xs sm:text-sm font-bold uppercase text-white placeholder:text-slate-500 focus:outline-none"
-                    />
-                    <button type="button" onclick="addFriendByCode()" class="px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold flex items-center gap-1.5 shrink-0 transition active:scale-95">
-                        <i class="fa-solid fa-user-plus"></i>
-                        <span>Suivre</span>
-                    </button>
-                </div>
-                <p id="add-friend-feedback" class="hidden text-xs font-semibold"></p>
-            </div>
-
-            <div class="space-y-2.5">
-                <div class="flex items-center justify-between px-1">
-                    <h4 class="text-sm font-black text-white">Mes Amis suivis</h4>
-                    <span id="friends-count-label" class="text-xs font-bold text-slate-400">0 ami(s)</span>
-                </div>
-                <div id="friends-list-area"></div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==================== MODALE PARTAGE & EXPORT ==================== -->
-    <div id="modal-share" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="w-full max-w-sm rounded-3xl bg-[#0f1626] border border-slate-800 p-5 space-y-3.5 shadow-2xl">
-            <div class="flex items-center justify-between gap-2">
-                <h3 class="text-base font-black text-white">Partager &amp; Exporter</h3>
-                <button type="button" onclick="closeModal('modal-share')" aria-label="Fermer" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-
-            <button type="button" onclick="promptPriceUpdateBeforeExport('Export Excel (.XLSX)')" class="w-full py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition active:scale-[0.98]">
-                <i class="fa-solid fa-file-excel"></i>
-                <span>Exporter listing Excel (.CSV / .XLSX)</span>
-            </button>
-
-            <button type="button" onclick="promptPriceUpdateBeforeExport('Export Vinted / WhatsApp')" class="w-full py-3 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition active:scale-[0.98]">
-                <i class="fa-brands fa-whatsapp text-emerald-400"></i>
-                <span>Copier listing Vinted / WhatsApp</span>
-            </button>
-
-            <div id="export-price-popup" class="hidden rounded-2xl bg-amber-950/50 border border-amber-500/40 p-3.5 space-y-2.5">
-                <p id="export-popup-target" class="text-xs font-bold text-amber-200 leading-snug"></p>
-                <div class="grid grid-cols-2 gap-2">
-                    <button type="button" onclick="confirmExport(true)" class="py-2 px-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black transition">
-                        Actualiser les cotes
-                    </button>
-                    <button type="button" onclick="confirmExport(false)" class="py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition">
-                        Garder actuelles
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==================== MODALE INSTALLATION & GUIDE ==================== -->
-    <div id="modal-guide" class="fixed inset-0 z-50 hidden bg-[#0b0f19] overflow-y-auto p-4 sm:p-6">
-        <div class="w-full max-w-md mx-auto space-y-4 pb-8">
-            <div class="flex items-center justify-between gap-2">
-                <button type="button" onclick="closeModal('modal-guide')" class="px-4 py-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-amber-300 text-xs sm:text-sm font-extrabold flex items-center gap-2 shrink-0 transition active:scale-95">
-                    <i class="fa-solid fa-arrow-left"></i>
-                    <span>Retour</span>
-                </button>
-                <div class="text-right">
-                    <h3 class="text-base font-black text-white leading-tight">Installation &amp; Guide</h3>
-                    <p class="text-[11px] text-slate-400">Installer l'app et consulter le guide visuel</p>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-3 gap-1.5 bg-slate-900/90 border border-slate-800 p-1.5 rounded-2xl">
-                <button type="button" id="tab-guide-android" onclick="switchGuideTab('android')" class="py-2.5 px-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
-                    <i class="fa-brands fa-android"></i>
-                    <span>Android</span>
-                </button>
-                <button type="button" id="tab-guide-apple" onclick="switchGuideTab('apple')" class="py-2.5 px-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
-                    <i class="fa-brands fa-apple"></i>
-                    <span>Apple</span>
-                </button>
-                <button type="button" id="tab-guide-save" onclick="switchGuideTab('save')" class="py-2.5 px-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
-                    <i class="fa-solid fa-book-open"></i>
-                    <span>Guide Visuel</span>
-                </button>
-            </div>
-
-            <div id="panel-guide-android" class="space-y-3 bg-slate-900/60 border border-slate-800 rounded-3xl p-4">
-                <p class="text-xs text-slate-300 leading-relaxed">Installe <strong class="text-white">PokéStock</strong> sur ton écran d'accueil Android via Google Chrome :</p>
-                <ol class="space-y-2 text-xs text-slate-300 list-decimal list-inside">
-                    <li>Ouvre <strong class="text-emerald-400">https://pokestock-tcg.github.io/app/</strong> dans Chrome.</li>
-                    <li>Appuie sur les <strong class="text-white">3 points ⋮</strong> en haut à droite.</li>
-                    <li>Sélectionne <strong class="text-white">Installer l'application</strong>.</li>
-                    <li>Confirme pour ajouter l'icône sur ton écran d'accueil.</li>
-                </ol>
-                <button type="button" onclick="copyAppLink()" class="w-full py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-extrabold text-white flex items-center justify-center gap-2 transition">
-                    <i class="fa-regular fa-copy"></i>
-                    <span id="copy-link-label-android">Copier le lien de l'app</span>
-                </button>
-            </div>
-
-            <div id="panel-guide-apple" class="hidden space-y-3 bg-slate-900/60 border border-slate-800 rounded-3xl p-4">
-                <p class="text-xs text-slate-300 leading-relaxed">Ajoute <strong class="text-white">PokéStock</strong> sur l'écran d'accueil de ton iPhone via Safari :</p>
-                <ol class="space-y-2 text-xs text-slate-300 list-decimal list-inside">
-                    <li>Ouvre <strong class="text-emerald-400">https://pokestock-tcg.github.io/app/</strong> dans Safari.</li>
-                    <li>Appuie sur le bouton <strong class="text-white">Partager</strong> en bas de l'écran.</li>
-                    <li>Choisis <strong class="text-white">Sur l'écran d'accueil</strong>.</li>
-                    <li>Appuie sur <strong class="text-white">Ajouter</strong> en haut à droite.</li>
-                </ol>
-                <button type="button" onclick="copyAppLink()" class="w-full py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-extrabold text-white flex items-center justify-center gap-2 transition">
-                    <i class="fa-regular fa-copy"></i>
-                    <span id="copy-link-label-apple">Copier le lien de l'app</span>
-                </button>
-            </div>
-
-            <div id="panel-guide-save" class="hidden bg-[#0b0f19] border border-slate-800 rounded-3xl overflow-hidden">
-                <div class="p-4 text-center bg-gradient-to-b from-[#161e31] to-[#0b0f19] border-b border-slate-800/80">
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-500/15 border border-red-500/30 text-red-400 text-[10px] font-black uppercase tracking-wider mb-1.5">
-                        <i class="fa-solid fa-book-open"></i> Guide Rapide d'Utilisation
-                    </span>
-                    <h4 class="text-2xl font-black text-white">Poké<span class="text-red-500">Stock</span></h4>
-                    <p class="text-[10px] text-slate-400 font-semibold mt-0.5">🇫🇷 FR • 🇯🇵 JAP • 🇰🇷 COR • 🇺🇸 EN • Cotes Cardmarket • Cloud &amp; Excel</p>
-                </div>
-
-                <div class="p-3.5 space-y-4">
-                    <!-- BLOC 1 : ACCUEIL COMPLET + DESCRIPTIF -->
-                    <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-3 space-y-2.5">
-                        <div class="flex items-start justify-between gap-2">
-                            <div>
-                                <span class="text-[10px] font-black uppercase tracking-wider text-red-400">01 • Écran d'Accueil</span>
-                                <h5 class="text-sm font-black text-white leading-tight mt-0.5">Ton tableau de bord complet</h5>
-                            </div>
-                            <span class="w-7 h-7 rounded-xl bg-red-500/15 border border-red-500/30 text-red-400 flex items-center justify-center text-xs shrink-0">
-                                <i class="fa-solid fa-house"></i>
-                            </span>
-                        </div>
-
-                        <p class="text-xs text-slate-300 leading-relaxed">
-                            Suis en direct tes <strong class="text-emerald-400">cartes</strong>, tes <strong class="text-blue-400">séries</strong>, la <strong class="text-amber-400">cote</strong> (masquable via l'icône <strong class="text-amber-300">œil</strong>) et ton <strong class="text-cyan-400">Radar d'échange</strong>. Appuie sur la <strong class="text-red-400">Pokéball centrale</strong> pour trier.
-                        </p>
-
-                        <div class="bg-[#0b0f19] border border-slate-800 rounded-xl p-2.5 space-y-2 text-center shadow-inner">
-                            <div class="flex items-center justify-between px-0.5">
-                                <span class="text-[7px] font-extrabold px-1.5 py-0.5 rounded-full bg-indigo-950/80 text-indigo-300 border border-indigo-500/40">
-                                    <i class="fa-solid fa-user-circle text-[6px] mr-0.5"></i>Connexion Cloud
-                                </span>
-                                <span class="text-[7px] px-1.5 py-0.5 rounded-full bg-slate-900 text-emerald-400 border border-emerald-500/30 font-bold">
-                                    <i class="fa-solid fa-circle text-[5px] mr-0.5"></i>🇫🇷 FR • 🇯🇵 JAP • 🇰🇷 COR • 🇺🇸 EN
-                                </span>
-                            </div>
-
-                            <div>
-                                <div class="text-base font-black tracking-tight text-white leading-none">
-                                    Poké<span class="text-red-500">Stock</span>
-                                </div>
-                                <div class="text-[6.5px] font-bold uppercase tracking-[0.2em] text-slate-500 mt-0.5">
-                                    by <span class="text-slate-300">ZE_Capman</span>
-                                </div>
-                            </div>
-
-                            <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5">
-                                <div class="flex flex-col gap-1.5">
-                                    <div class="bg-slate-900/90 border border-emerald-500/35 rounded-xl py-1.5 px-1.5 flex flex-col items-center">
-                                        <span class="text-xs font-black text-emerald-400 leading-none">142</span>
-                                        <span class="text-[7px] text-slate-300 font-semibold mt-0.5"><i class="fa-solid fa-table-cells text-emerald-400 text-[6px] mr-0.5"></i>Cartes totales</span>
-                                    </div>
-                                    <div class="bg-slate-900/90 border border-blue-500/30 rounded-xl py-1.5 px-1.5 flex flex-col items-center">
-                                        <span class="text-xs font-black text-blue-400 leading-none">8</span>
-                                        <span class="text-[7px] text-slate-300 font-semibold mt-0.5"><i class="fa-solid fa-layer-group text-blue-400 text-[6px] mr-0.5"></i>Séries</span>
-                                    </div>
-                                </div>
-
-                                <div class="w-12 h-12 p-1 rounded-full bg-slate-900 border border-slate-700/80 shadow-[0_0_20px_rgba(239,68,68,0.3)] flex items-center justify-center">
-                                    <div class="w-8 h-8 rounded-full border-[2px] border-slate-950 overflow-hidden relative">
-                                        <div class="h-1/2 bg-gradient-to-b from-red-500 to-red-600"></div>
-                                        <div class="h-1/2 bg-gradient-to-b from-slate-100 to-slate-300"></div>
-                                        <div class="absolute top-1/2 inset-x-0 h-[2px] -translate-y-1/2 bg-slate-950"></div>
-                                        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full bg-white border-[2px] border-slate-950"></div>
-                                    </div>
-                                </div>
-
-                                <div class="flex flex-col gap-1.5">
-                                    <div class="bg-slate-900/90 border border-amber-500/35 rounded-xl py-1.5 px-1.5 flex flex-col items-center relative">
-                                        <span title="Masquer ou afficher la valeur" class="absolute top-1 right-1.5 w-4 h-4 rounded bg-amber-500/20 border border-amber-400/40 text-[7px] text-amber-300 flex items-center justify-center">
-                                            <i class="fa-solid fa-eye"></i>
-                                        </span>
-                                        <span class="text-xs font-black text-amber-400 leading-none mt-0.5">380 €</span>
-                                        <span class="text-[7px] text-slate-300 font-semibold mt-0.5"><i class="fa-solid fa-gem text-amber-400 text-[6px] mr-0.5"></i>Valeur totale</span>
-                                    </div>
-                                    <div class="bg-slate-900/90 border border-cyan-500/35 rounded-xl py-1.5 px-1.5 flex flex-col items-center">
-                                        <span class="text-xs font-black text-cyan-400 leading-none">5</span>
-                                        <span class="text-[7px] text-slate-300 font-semibold mt-0.5"><i class="fa-solid fa-arrows-rotate text-cyan-400 text-[6px] mr-0.5"></i>Radar d'échange</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="space-y-1 pt-0.5">
-                                <div class="grid grid-cols-2 gap-1 text-[7.5px] font-bold text-slate-200">
-                                    <div class="py-1 px-1.5 rounded-lg bg-slate-900 border border-slate-700/80"><i class="fa-solid fa-list-ul text-blue-400 text-[7px] mr-1"></i>Voir mon stock</div>
-                                    <div class="py-1 px-1.5 rounded-lg bg-slate-900 border border-slate-700/80"><i class="fa-solid fa-file-excel text-emerald-400 text-[7px] mr-1"></i>Partager Excel</div>
-                                </div>
-                                <div class="grid grid-cols-2 gap-1 text-[7.5px] font-bold text-slate-200">
-                                    <div class="py-1 px-1.5 rounded-lg bg-slate-900/90 border border-indigo-500/40"><i class="fa-solid fa-user-group text-indigo-400 text-[7px] mr-1"></i>Amis &amp; Classeurs</div>
-                                    <div class="py-1 px-1.5 rounded-lg bg-gradient-to-r from-red-950/90 to-emerald-950/70 border border-red-500/45 text-white"><i class="fa-solid fa-mobile-screen-button text-red-400 text-[7px] mr-1"></i>Installation &amp; Tuto</div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- BLOC 2 : TRI EXPRESS COMPLET + DESCRIPTIF -->
-                    <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-3 space-y-2.5">
-                        <div class="flex items-start justify-between gap-2">
-                            <div>
-                                <span class="text-[10px] font-black uppercase tracking-wider text-blue-400">02 • Tri Express</span>
-                                <h5 class="text-sm font-black text-white leading-tight mt-0.5">Saisis tes cartes à toute vitesse</h5>
-                            </div>
-                            <span class="w-7 h-7 rounded-xl bg-blue-500/15 border border-blue-500/30 text-blue-400 flex items-center justify-center text-xs shrink-0">
-                                <i class="fa-solid fa-bolt"></i>
-                            </span>
-                        </div>
-
-                        <p class="text-xs text-slate-300 leading-relaxed">
-                            Choisis la <strong class="text-white">série</strong>, tape le <strong class="text-blue-400">numéro</strong>, règle les quantités <strong class="text-white">Normale</strong> / <strong class="text-purple-300">Reverse</strong> (avec cote Cardmarket auto) puis appuie sur <strong class="text-amber-400">Valider l'ajout</strong>.
-                        </p>
-
-                        <div class="bg-[#0b0f19] border border-slate-800 rounded-xl p-2 space-y-1.5 text-left shadow-inner">
-                            <div class="grid grid-cols-3 gap-1 items-center pb-1 border-b border-slate-800/80">
-                                <div class="py-1 px-1 rounded-lg bg-slate-900 border border-slate-800 text-[8px] font-extrabold text-slate-300 text-center">
-                                    <i class="fa-solid fa-list-ul text-slate-400 text-[7px] mr-0.5"></i>Liste <span class="bg-blue-600 text-white px-1 rounded-full text-[6.5px]">12</span>
-                                </div>
-                                <div class="py-0.5 px-1 rounded-lg bg-slate-900/90 border border-slate-800 text-center">
-                                    <div class="text-[8px] font-extrabold text-white leading-none"><i class="fa-solid fa-house text-red-400 text-[7px] mr-0.5"></i>Accueil</div>
-                                    <div class="text-[5.5px] font-bold text-emerald-400">🇫🇷 FR • 🇯🇵 JAP • 🇰🇷 COR • 🇺🇸 EN</div>
-                                </div>
-                                <div class="py-1 px-1 rounded-lg bg-emerald-600 text-[8px] font-extrabold text-white text-center">
-                                    <i class="fa-solid fa-share-nodes text-[7px] mr-0.5"></i>Excel
-                                </div>
-                            </div>
-
-                            <div class="bg-slate-900/90 border border-slate-800 rounded-lg px-2 py-1 flex items-center justify-between">
-                                <span class="text-[7.5px] font-extrabold uppercase text-blue-400">Collection</span>
-                                <span class="text-[8.5px] font-bold text-white truncate">Nuit Noire (117/120)</span>
-                            </div>
-
-                            <div class="bg-slate-900/90 border border-slate-800 rounded-lg px-2 py-1 flex items-center justify-between">
-                                <div>
-                                    <span class="block text-[6.5px] font-extrabold uppercase text-slate-400 leading-none">Pokémon / Carte</span>
-                                    <span class="text-[10px] font-black text-white">Morpeko-ex</span>
-                                </div>
-                                <span class="text-[7px] font-bold px-1.5 py-0.5 rounded bg-slate-950 text-amber-300 border border-amber-500/30">Illustration spéciale rare</span>
-                            </div>
-
-                            <div class="grid grid-cols-2 gap-1.5 items-stretch">
-                                <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-1.5 flex flex-col items-center justify-center text-center">
-                                    <span class="text-[6.5px] font-extrabold uppercase text-slate-400">Numéro</span>
-                                    <div class="flex items-center gap-1 my-0.5">
-                                        <span class="px-2 py-0.5 rounded bg-slate-950 border border-blue-500/70 text-[11px] font-black text-white">117</span>
-                                        <span class="text-[8.5px] font-bold text-slate-400">/ 120</span>
-                                    </div>
-                                    <span class="text-[6px] text-slate-400 mt-0.5">Nuit Noire • SAR</span>
-                                </div>
-
-                                <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-1.5 flex items-center justify-center">
-                                    <img
-                                        src="https://assets.tcgdex.net/fr/me/me05/117/high.webp"
-                                        alt="Carte Morpeko-ex 117/120 Nuit Noire"
-                                        onerror="this.onerror=null;this.src='https://assets.tcgdex.net/en/me/me05/117/high.webp';"
-                                        class="w-16 h-22 object-cover rounded-lg shadow-[0_6px_18px_rgba(236,72,153,0.35)] border border-slate-600/70"
-                                    />
-                                </div>
-                            </div>
-
-                            <div class="bg-slate-900/95 border border-amber-500/35 rounded-lg px-2 py-1 flex items-center justify-between">
-                                <div>
-                                    <span class="text-[9px] font-black text-amber-300">Illustration spéciale rare</span>
-                                    <span class="ml-1 text-[7px] font-extrabold px-1 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">44,20 €</span>
-                                </div>
-                                <div class="flex items-center gap-1 bg-slate-950 border border-slate-800 rounded px-1 py-0.5 text-[9px] font-black">
-                                    <span class="text-slate-400">-</span>
-                                    <span class="text-amber-400 px-1">1</span>
-                                    <span class="text-amber-400">+</span>
-                                </div>
-                            </div>
-
-                            <div class="w-full py-1 rounded-lg bg-amber-600 text-center text-[8.5px] font-black text-white">
-                                <i class="fa-solid fa-circle-plus text-[7px] mr-1"></i>Valider l'ajout au stock (+1)
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- BLOC 3 : COLLECTION VS VENTE/ÉCHANGE -->
-                    <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-3 space-y-2">
-                        <div class="flex items-start justify-between gap-2">
-                            <div>
-                                <span class="text-[10px] font-black uppercase tracking-wider text-emerald-400">03 • Stock Intelligent</span>
-                                <h5 class="text-sm font-black text-white leading-tight mt-0.5">Doublons séparés automatiquement</h5>
-                            </div>
-                            <span class="w-7 h-7 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center text-xs shrink-0">
-                                <i class="fa-solid fa-tags"></i>
-                            </span>
-                        </div>
-                        <p class="text-xs text-slate-300 leading-relaxed">
-                            Dès que tu as <strong class="text-white">×2 ou plus</strong> d'une carte, <strong class="text-blue-400">1 exemplaire</strong> reste dans ta collection et le surplus part en <strong class="text-emerald-400">Dispo vente / échange</strong>.
-                        </p>
-                    </div>
-
-                    <!-- BLOC 4 : AMIS & RADAR D'ÉCHANGE -->
-                    <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-3 space-y-2">
-                        <div class="flex items-start justify-between gap-2">
-                            <div>
-                                <span class="text-[10px] font-black uppercase tracking-wider text-cyan-400">04 • Amis &amp; Radar d'échange</span>
-                                <h5 class="text-sm font-black text-white leading-tight mt-0.5">Compare tes doubles en temps réel</h5>
-                            </div>
-                            <span class="w-7 h-7 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 flex items-center justify-center text-xs shrink-0">
-                                <i class="fa-solid fa-arrows-rotate"></i>
-                            </span>
-                        </div>
-                        <p class="text-xs text-slate-300 leading-relaxed">
-                            Partage ton <strong class="text-indigo-300">Code Ami (POK-XXXXXX)</strong> : le <strong class="text-cyan-400">Radar d'échange</strong> liste instantanément tes doublons qui manquent à tes amis (et inversement).
-                        </p>
-                    </div>
-
-                    <!-- BLOC 5 : EXCEL, COTES & CLOUD -->
-                    <div class="bg-slate-900/60 border border-slate-800 rounded-2xl p-3 space-y-2">
-                        <div class="flex items-start justify-between gap-2">
-                            <div>
-                                <span class="text-[10px] font-black uppercase tracking-wider text-amber-400">05 • Cotes, Excel &amp; Cloud</span>
-                                <h5 class="text-sm font-black text-white leading-tight mt-0.5">Prix à jour, export &amp; synchro Cloud</h5>
-                            </div>
-                            <span class="w-7 h-7 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center text-xs shrink-0">
-                                <i class="fa-solid fa-cloud-arrow-up"></i>
-                            </span>
-                        </div>
-                        <p class="text-xs text-slate-300 leading-relaxed">
-                            Actualise les cotes en un clic, profite de la <strong class="text-amber-300">pop-up de mise à jour des prix</strong> avant l'export <strong class="text-emerald-400">Excel (.XLSX)</strong> ou <strong class="text-blue-400">Vinted / WhatsApp</strong>, et retrouve ta collection partout via ton <strong class="text-indigo-300">Compte Cloud</strong>.
-                        </p>
-                    </div>
-                </div>
-
-                <div class="px-4 py-2.5 bg-slate-950 border-t border-slate-800 flex items-center justify-between text-[10px] font-bold text-slate-400">
-                    <span>Poké<span class="text-red-500">Stock</span> by ZE_Capman</span>
-                    <span class="text-emerald-400">pokestock-tcg.github.io/app</span>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==================== MODALE GÉNÉRIQUE D'INFORMATION ==================== -->
-    <div id="modal-info" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="w-full max-w-sm rounded-3xl bg-[#0f1626] border border-slate-800 p-5 space-y-4 shadow-2xl">
-            <div class="flex items-center justify-between gap-2">
-                <h3 id="info-modal-title" class="text-base font-black text-white">Information</h3>
-                <button type="button" onclick="closeModal('modal-info')" aria-label="Fermer" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center transition">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-            <p id="info-modal-body" class="text-xs text-slate-300 leading-relaxed"></p>
-            <button type="button" onclick="closeModal('modal-info')" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs transition">
-                Fermer
+            <button type="button" id="cloud-logout-btn" onclick="signOutCloudAccount()" class="hidden w-full py-2.5 px-3 rounded-2xl bg-red-950/60 hover:bg-red-900/70 border border-red-500/40 text-red-300 text-xs font-extrabold transition active:scale-[0.98]">
+                <i class="fa-solid fa-right-from-bracket mr-1.5"></i>Se déconnecter du Cloud
             </button>
         </div>
     </div>
@@ -1813,6 +1779,8 @@
         function openCloudModal() {
             const feedback = document.getElementById('cloud-auth-feedback');
             const subtitle = document.getElementById('cloud-status-subtitle');
+            const logoutBtn = document.getElementById('cloud-logout-btn');
+            toggleGoogleAccountPicker(false);
             if (feedback) {
                 feedback.classList.add('hidden');
                 feedback.textContent = '';
@@ -1822,24 +1790,106 @@
                     ? `Connecté en tant que ${state.cloudAccount}`
                     : 'Sauvegarde automatique sur tous tes appareils';
             }
-            document.getElementById('modal-cloud').classList.remove('hidden');
+            if (logoutBtn) {
+                logoutBtn.classList.toggle('hidden', !state.cloudAccount);
+            }
+            const modal = document.getElementById('modal-cloud');
+            if (modal) modal.classList.remove('hidden');
         }
 
         function setCloudConnectedState(accountLabel) {
             state.cloudAccount = accountLabel;
             const btnLabel = document.getElementById('cloud-btn-label');
             const subtitle = document.getElementById('cloud-status-subtitle');
+            const logoutBtn = document.getElementById('cloud-logout-btn');
             if (btnLabel) btnLabel.textContent = accountLabel;
             if (subtitle) subtitle.textContent = `Connecté en tant que ${accountLabel} • Cartes fusionnées`;
+            if (logoutBtn) logoutBtn.classList.remove('hidden');
             saveAppStateToStorage();
         }
 
+        function signOutCloudAccount() {
+            state.cloudAccount = null;
+            const btnLabel = document.getElementById('cloud-btn-label');
+            const subtitle = document.getElementById('cloud-status-subtitle');
+            const logoutBtn = document.getElementById('cloud-logout-btn');
+            if (btnLabel) btnLabel.textContent = 'Connexion Cloud';
+            if (subtitle) subtitle.textContent = 'Sauvegarde automatique sur tous tes appareils';
+            if (logoutBtn) logoutBtn.classList.add('hidden');
+            saveAppStateToStorage();
+            closeModal('modal-cloud');
+            openInfoModal('Déconnecté', 'Tu es déconnecté du Cloud. Tes cartes restent conservées localement sur cet appareil.');
+        }
+
+        function getSavedGoogleAccounts() {
+            try {
+                const raw = localStorage.getItem('pokestock_google_accounts_v1');
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function rememberGoogleAccount(email) {
+            try {
+                const list = getSavedGoogleAccounts().filter((item) => item !== email);
+                list.unshift(email);
+                localStorage.setItem('pokestock_google_accounts_v1', JSON.stringify(list.slice(0, 4)));
+            } catch (e) {
+                console.warn('Impossible de mémoriser le compte Google:', e);
+            }
+        }
+
+        function toggleGoogleAccountPicker(show) {
+            const picker = document.getElementById('google-account-picker');
+            const listEl = document.getElementById('google-saved-accounts-list');
+            const inputEl = document.getElementById('google-email-input');
+            if (!picker) return;
+            picker.classList.toggle('hidden', !show);
+            if (!show) return;
+
+            const saved = getSavedGoogleAccounts();
+            if (listEl) {
+                listEl.innerHTML = saved.map((acc) => `
+                    <button type="button" onclick="confirmGoogleAccountSignIn('${acc.replace(/'/g, "\\'")}')" class="w-full px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-left text-xs font-bold text-slate-200 flex items-center justify-between gap-2 transition">
+                        <span class="truncate"><i class="fa-brands fa-google text-red-400 mr-1.5"></i>${acc}</span>
+                        <i class="fa-solid fa-chevron-right text-[10px] text-slate-500"></i>
+                    </button>
+                `).join('');
+            }
+            if (inputEl) {
+                inputEl.value = '';
+                inputEl.focus();
+            }
+        }
+
         function signInWithGoogleDemo() {
-            setCloudConnectedState('Compte Google');
+            toggleGoogleAccountPicker(true);
+        }
+
+        function confirmGoogleAccountSignIn(presetEmail = null) {
+            const inputEl = document.getElementById('google-email-input');
+            const feedback = document.getElementById('cloud-auth-feedback');
+            const email = (presetEmail || (inputEl ? inputEl.value : '')).trim();
+
+            if (!email || !email.includes('@')) {
+                if (feedback) {
+                    feedback.classList.remove('hidden');
+                    feedback.className = 'text-xs font-semibold text-amber-300';
+                    feedback.textContent = 'Saisis ton adresse Google (ex: dresseur@gmail.com) pour continuer.';
+                }
+                if (inputEl) inputEl.focus();
+                return;
+            }
+
+            rememberGoogleAccount(email);
+            toggleGoogleAccountPicker(false);
+            setCloudConnectedState(email);
             closeModal('modal-cloud');
             openInfoModal(
-                'Compte Cloud connecté',
-                'Connexion Google activée. Tes cartes locales ont été fusionnées avec ton espace Cloud.'
+                'Compte Google connecté',
+                `Connexion activée avec ${email}. Tes cartes locales ont été fusionnées avec ton espace Cloud.`
             );
         }
 
@@ -1942,7 +1992,8 @@
         }
 
         function openSetsModal() {
-            document.getElementById('modal-sets').classList.remove('hidden');
+            const modal = document.getElementById('modal-sets');
+            if (modal) modal.classList.remove('hidden');
             renderSetsModal();
         }
 
@@ -2013,7 +2064,8 @@
         }
 
         function openRadarModal() {
-            document.getElementById('modal-radar').classList.remove('hidden');
+            const modal = document.getElementById('modal-radar');
+            if (modal) modal.classList.remove('hidden');
             switchRadarTab(state.radarTab || 'mine');
         }
 
@@ -2087,7 +2139,8 @@
         }
 
         function openFriendsModal() {
-            document.getElementById('modal-friends').classList.remove('hidden');
+            const modal = document.getElementById('modal-friends');
+            if (modal) modal.classList.remove('hidden');
             const pseudoInput = document.getElementById('friend-pseudo-input');
             const codeEl = document.getElementById('my-friend-code');
             const feedback = document.getElementById('add-friend-feedback');
@@ -2220,7 +2273,8 @@
         }
 
         function openBinderModal() {
-            document.getElementById('modal-binder').classList.remove('hidden');
+            const modal = document.getElementById('modal-binder');
+            if (modal) modal.classList.remove('hidden');
             syncBinderSetFilterOptions();
             switchBinderTab(state.binderTab || 'collection');
         }
@@ -2280,7 +2334,7 @@
         }
 
         const trashConfirmState = {
-            scope: 'collection', // 'collection' ou 'sale'
+            scope: 'collection',
             step: 1
         };
 
@@ -2302,7 +2356,8 @@
             trashConfirmState.scope = isSaleTab ? 'sale' : 'collection';
             trashConfirmState.step = 1;
             renderTrashConfirmationModal();
-            document.getElementById('modal-confirm-trash').classList.remove('hidden');
+            const modal = document.getElementById('modal-confirm-trash');
+            if (modal) modal.classList.remove('hidden');
         }
 
         function renderTrashConfirmationModal() {
@@ -2453,7 +2508,8 @@
         }
 
         function openValueModal() {
-            document.getElementById('modal-value').classList.remove('hidden');
+            const modal = document.getElementById('modal-value');
+            if (modal) modal.classList.remove('hidden');
             switchValueTab(state.valueTab || 'collection');
         }
 
@@ -2579,16 +2635,21 @@
             recomputeEstimatedValueFromBinder();
             saveAppStateToStorage();
             renderValueTile();
-            if (!document.getElementById('modal-value').classList.contains('hidden')) {
+
+            const modalValue = document.getElementById('modal-value');
+            if (modalValue && !modalValue.classList.contains('hidden')) {
                 renderValueScreen();
             }
-            if (!document.getElementById('modal-binder').classList.contains('hidden')) {
+            const modalBinder = document.getElementById('modal-binder');
+            if (modalBinder && !modalBinder.classList.contains('hidden')) {
                 renderBinderModal();
             }
-            if (!document.getElementById('modal-sets').classList.contains('hidden')) {
+            const modalSets = document.getElementById('modal-sets');
+            if (modalSets && !modalSets.classList.contains('hidden')) {
                 renderSetsModal();
             }
-            if (!document.getElementById('modal-tri-express').classList.contains('hidden')) {
+            const modalTri = document.getElementById('modal-tri-express');
+            if (modalTri && !modalTri.classList.contains('hidden')) {
                 renderTriExpressScreen();
             }
         }
@@ -2616,7 +2677,8 @@
         function openShareModal() {
             const popup = document.getElementById('export-price-popup');
             if (popup) popup.classList.add('hidden');
-            document.getElementById('modal-share').classList.remove('hidden');
+            const modal = document.getElementById('modal-share');
+            if (modal) modal.classList.remove('hidden');
         }
 
         function promptPriceUpdateBeforeExport(exportType) {
@@ -2712,34 +2774,9 @@
         }
 
         function openInstallGuideModal(defaultTab = 'android') {
-            document.getElementById('modal-guide').classList.remove('hidden');
+            const modal = document.getElementById('modal-guide');
+            if (modal) modal.classList.remove('hidden');
             switchGuideTab(defaultTab);
-        }
-
-        let guideCarouselIndex = 0;
-
-        function setGuideCarouselSlide(index) {
-            const totalSlides = 4;
-            guideCarouselIndex = ((index % totalSlides) + totalSlides) % totalSlides;
-
-            for (let i = 0; i < totalSlides; i++) {
-                const slide = document.getElementById(`guide-slide-${i}`);
-                if (slide) slide.classList.toggle('hidden', i !== guideCarouselIndex);
-            }
-
-            const dotsContainer = document.getElementById('guide-carousel-dots');
-            if (dotsContainer) {
-                const dots = dotsContainer.querySelectorAll('button');
-                dots.forEach((dot, idx) => {
-                    dot.className = `w-2.5 h-2.5 rounded-full transition ${
-                        idx === guideCarouselIndex ? 'bg-red-500 scale-110' : 'bg-slate-700'
-                    }`;
-                });
-            }
-        }
-
-        function stepGuideCarousel(delta) {
-            setGuideCarouselSlide(guideCarouselIndex + delta);
         }
 
         function switchGuideTab(tab) {
@@ -2786,13 +2823,17 @@
         }
 
         function openInfoModal(title, body) {
-            document.getElementById('info-modal-title').textContent = title;
-            document.getElementById('info-modal-body').textContent = body;
-            document.getElementById('modal-info').classList.remove('hidden');
+            const titleEl = document.getElementById('info-modal-title');
+            const bodyEl = document.getElementById('info-modal-body');
+            const modal = document.getElementById('modal-info');
+            if (titleEl) titleEl.textContent = title;
+            if (bodyEl) bodyEl.textContent = body;
+            if (modal) modal.classList.remove('hidden');
         }
 
         function closeModal(id) {
-            document.getElementById(id).classList.add('hidden');
+            const modal = document.getElementById(id);
+            if (modal) modal.classList.add('hidden');
         }
 
         loadAppStateFromStorage();
