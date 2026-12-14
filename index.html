@@ -1,0 +1,3397 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0b0f19">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="PokéStock">
+    <link rel="manifest" href="./manifest.json">
+    <title>PokéStock - Inventaire & Vente Pokémon</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome pour les icônes -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- ExcelJS pour l'export .XLSX avec tableaux Excel structurés -->
+    <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+    <!-- Google Font Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b0f19;
+            color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: contain;
+        }
+        /* Masquer les flèches natives sur input number */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        /* Scrollbar fine */
+        ::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+        /* Animation légère de l'image de carte */
+        .card-shine {
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+        }
+        .card-shine:active {
+            transform: scale(0.97);
+        }
+        /* Animation de flottement douce pour la Pokéball de l'accueil */
+        @keyframes pokeballFloat {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-6px) rotate(2deg); }
+        }
+        .pokeball-float {
+            animation: pokeballFloat 3.6s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col max-w-md mx-auto bg-[#0b0f19] border-x border-slate-800/70 shadow-2xl relative select-none overflow-x-hidden">
+
+    <!-- ==================== ÉCRAN 1 : MENU D'ACCUEIL ==================== -->
+    <section id="home-screen" class="flex-1 flex flex-col justify-between p-5 min-h-screen relative overflow-hidden">
+        <!-- Halo lumineux d'arrière-plan -->
+        <div class="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-80 h-80 rounded-full bg-red-600/15 blur-3xl"></div>
+        <div class="pointer-events-none absolute bottom-10 -right-16 w-64 h-64 rounded-full bg-emerald-500/10 blur-3xl"></div>
+
+        <!-- En-tête discret -->
+        <div class="flex items-center justify-between pt-1 relative z-10">
+            <button type="button" onclick="openAccountModal()" id="home-account-btn" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-900/90 hover:bg-slate-800 text-indigo-300 border border-indigo-500/35 font-bold flex items-center gap-1.5 transition active:scale-95">
+                <i class="fa-solid fa-user-circle text-indigo-400"></i>
+                <span id="home-account-label">Compte Cloud</span>
+            </button>
+            <span id="home-api-badge" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-900/90 text-emerald-400 border border-emerald-500/30 font-semibold">
+                <i class="fa-solid fa-circle text-[7px] mr-1 align-middle"></i>Base FR
+            </span>
+        </div>
+
+        <!-- Centre : Titre au-dessus, Pokéball cliquable & Compteurs autour -->
+        <div class="flex flex-col items-center text-center my-auto py-3 relative z-10 w-full">
+            <!-- Titre & signature placés au-dessus de la Pokéball -->
+            <h1 class="text-3xl font-black tracking-tight text-white mb-0.5">
+                Poké<span class="text-red-500">Stock</span>
+            </h1>
+            <p class="text-[10px] font-bold uppercase tracking-[0.22em] text-slate-500 mb-3">
+                by <span class="text-slate-300">ZE_Capman</span>
+            </p>
+
+            <!-- Grille 3 colonnes : Cartes/Séries à gauche | Pokéball cliquable au centre | Cote/Radar à droite -->
+            <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2.5 w-full mb-3">
+                <!-- Colonne Gauche : Cartes dynamique (Totales / Collection / Vente-Échange) & Séries -->
+                <div class="flex flex-col gap-2">
+                    <div onclick="cycleHomeCardsStatMode()" role="button" tabindex="0" class="bg-slate-900/85 hover:bg-slate-800/90 border border-emerald-500/35 rounded-2xl py-2 px-2 transition active:scale-95 flex flex-col items-center justify-center shadow-lg cursor-pointer relative">
+                        <div class="flex items-center justify-between w-full px-0.5 mb-0.5">
+                            <span id="home-cards-mode-dots" class="flex items-center gap-1">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>
+                            </span>
+                            <button type="button" onclick="event.stopPropagation(); openVisualGalleryModal();" title="Ouvrir le Classeur Visuel" class="w-6 h-6 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 border border-emerald-500/50 flex items-center justify-center shadow-sm active:scale-90 transition">
+                                <i class="fa-solid fa-expand text-[11px]"></i>
+                            </button>
+                        </div>
+                        <span id="home-stat-cards" class="text-xl font-black text-emerald-400 leading-tight">0</span>
+                        <span id="home-stat-cards-label" class="text-[9.5px] text-slate-200 font-semibold mt-0.5 flex items-center gap-1 leading-tight">
+                            <i class="fa-solid fa-table-cells text-emerald-400 text-[9px]"></i> Cartes totales
+                        </span>
+                    </div>
+
+                    <button type="button" onclick="openSeriesModal()" class="bg-slate-900/85 hover:bg-slate-800/90 border border-blue-500/30 rounded-2xl py-2.5 px-2 transition active:scale-95 flex flex-col items-center justify-center shadow-lg">
+                        <span id="home-stat-sets" class="text-xl font-black text-blue-400 leading-tight">0</span>
+                        <span class="text-[10px] text-slate-300 font-semibold mt-0.5 flex items-center gap-1">
+                            <i class="fa-solid fa-layer-group text-blue-400 text-[9px]"></i> Séries
+                        </span>
+                    </button>
+                </div>
+
+                <!-- Colonne Centrale : Pokéball Cliquable = Trier mes cartes -->
+                <button type="button" onclick="enterSortingScreen()" title="Trier mes cartes" class="group relative flex flex-col items-center justify-center px-1 focus:outline-none">
+                    <div class="w-24 h-24 rounded-full bg-slate-900/90 border border-slate-700/80 shadow-[0_0_35px_rgba(239,68,68,0.28)] group-hover:shadow-[0_0_45px_rgba(239,68,68,0.5)] flex items-center justify-center pokeball-float transition-all group-active:scale-95">
+                        <div class="w-16 h-16 rounded-full border-[3px] border-slate-950 overflow-hidden relative shadow-inner">
+                            <div class="w-full h-1/2 bg-gradient-to-b from-red-500 to-red-600"></div>
+                            <div class="w-full h-1/2 bg-gradient-to-b from-slate-100 to-slate-300"></div>
+                            <div class="absolute top-1/2 left-0 right-0 h-[3px] -translate-y-1/2 bg-slate-950"></div>
+                            <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-white border-[3px] border-slate-950 flex items-center justify-center">
+                                <div class="w-1.5 h-1.5 rounded-full bg-slate-400 group-hover:bg-red-500 transition-colors"></div>
+                            </div>
+                        </div>
+                    </div>
+                </button>
+
+                <!-- Colonne Droite : Cote dynamique (Totale / Collection / Vente-Échange) & Radar d'échange -->
+                <div class="flex flex-col gap-2">
+                    <div onclick="cycleHomeValueStatMode()" role="button" tabindex="0" class="bg-slate-900/85 hover:bg-slate-800/90 border border-amber-500/35 rounded-2xl py-2 px-2 transition active:scale-95 flex flex-col items-center justify-center shadow-lg cursor-pointer relative">
+                        <div class="flex items-center justify-between w-full px-0.5 mb-0.5">
+                            <span id="home-value-mode-dots" class="flex items-center gap-1">
+                                <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>
+                                <span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>
+                            </span>
+                            <button type="button" onclick="event.stopPropagation(); openValueBreakdownModal();" title="Voir le détail des pépites" class="w-6 h-6 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 text-amber-300 border border-amber-500/50 flex items-center justify-center shadow-sm active:scale-90 transition">
+                                <i class="fa-solid fa-expand text-[11px]"></i>
+                            </button>
+                        </div>
+                        <span id="home-stat-value" class="text-lg font-black text-amber-400 leading-tight">— €</span>
+                        <span id="home-stat-value-label" class="text-[9.5px] text-slate-200 font-semibold mt-0.5 flex items-center gap-1 leading-tight">
+                            <i class="fa-solid fa-gem text-amber-400 text-[9px]"></i> Valeur totale
+                        </span>
+                    </div>
+
+                    <button type="button" onclick="openExchangeRadarModal()" class="bg-slate-900/85 hover:bg-slate-800/90 border border-cyan-500/35 rounded-2xl py-2.5 px-2 transition active:scale-95 flex flex-col items-center justify-center shadow-lg relative">
+                        <span id="home-radar-badge" class="text-lg font-black text-cyan-400 leading-tight">0</span>
+                        <span class="text-[9.5px] text-slate-200 font-semibold mt-0.5 flex items-center gap-1 leading-tight">
+                            <i class="fa-solid fa-arrows-rotate text-cyan-400 text-[9px]"></i> Radar d'échange
+                        </span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Description replacée sous la Pokéball -->
+            <p class="text-xs text-slate-400 max-w-[270px] leading-relaxed mb-4">
+                Trie tes séries à toute vitesse et génère ton listing Excel prêt pour la vente.
+            </p>
+
+            <!-- Boutons d'actions secondaires remontés -->
+            <div class="w-full space-y-2.5">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" onclick="openListModal()" class="py-3 px-3 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700/90 text-xs font-bold text-slate-200 flex items-center justify-center gap-2 transition active:scale-95 shadow">
+                        <i class="fa-solid fa-list-ul text-blue-400"></i>
+                        <span>Voir mon stock</span>
+                    </button>
+                    <button type="button" onclick="openShareModal()" class="py-3 px-3 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700/90 text-xs font-bold text-slate-200 flex items-center justify-center gap-2 transition active:scale-95 shadow">
+                        <i class="fa-solid fa-file-excel text-emerald-400"></i>
+                        <span>Partager Excel</span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" onclick="openFriendsModal()" class="py-2.5 px-3 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-indigo-500/40 text-xs font-bold text-slate-200 flex items-center justify-center gap-2 transition active:scale-95 shadow">
+                        <i class="fa-solid fa-user-group text-indigo-400"></i>
+                        <span id="home-friends-badge" class="w-4 h-4 rounded-full bg-indigo-600 text-white text-[10px] font-black inline-flex items-center justify-center">0</span>
+                        <span class="text-left leading-tight">Amis &<br>Classeurs</span>
+                    </button>
+                    <button type="button" onclick="openBackupModal()" class="py-2.5 px-3 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-amber-500/40 text-xs font-bold text-slate-200 flex items-center justify-center gap-2 transition active:scale-95 shadow">
+                        <i class="fa-solid fa-cloud-arrow-up text-amber-400"></i>
+                        <span class="text-left leading-tight">Sauvegarde<br>& Upload</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="h-2"></div>
+    </section>
+
+    <!-- ==================== MODALE COMPTE CLOUD EN LIGNE (CONNEXION / INSCRIPTION) ==================== -->
+    <div id="account-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden items-end sm:items-center justify-center p-3">
+        <div class="max-w-md w-full bg-slate-900 border border-slate-700 rounded-3xl p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-extrabold text-white">Compte Cloud en ligne</h3>
+                    <p class="text-xs text-slate-400">Sauvegarde automatique sur tous tes appareils</p>
+                </div>
+                <button type="button" onclick="closeAccountModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Vue connecté -->
+            <div id="account-logged-in-view" class="hidden space-y-3">
+                <div class="bg-emerald-950/40 border border-emerald-500/40 rounded-2xl p-3.5 space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">
+                            <i class="fa-solid fa-cloud-check mr-1"></i>Synchronisation Cloud Active
+                        </span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-bold">100% Gratuit</span>
+                    </div>
+                    <p id="account-user-email" class="text-sm font-black text-white truncate">—</p>
+                    <p class="text-[11px] text-slate-400">Ta collection est enregistrée en ligne automatiquement à chaque ajout.</p>
+                </div>
+
+                <button type="button" onclick="logoutCloudAccount()" class="w-full py-3 px-4 rounded-2xl bg-slate-800 hover:bg-red-950/60 border border-slate-700 hover:border-red-800/60 text-slate-200 hover:text-red-300 font-bold text-xs flex items-center justify-center gap-2 transition">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span>Se déconnecter</span>
+                </button>
+            </div>
+
+            <!-- Vue formulaire connexion / création de compte -->
+            <div id="account-logged-out-view" class="space-y-3">
+                <button type="button" onclick="loginWithGoogleCloud()" class="w-full py-3 px-4 rounded-2xl bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-xs flex items-center justify-center gap-2.5 shadow-lg active:scale-[0.98] transition">
+                    <i class="fa-brands fa-google text-red-500 text-sm"></i>
+                    <span>Continuer avec Google</span>
+                </button>
+
+                <div class="flex items-center gap-2 text-[10px] text-slate-500 uppercase font-bold">
+                    <div class="flex-1 h-px bg-slate-800"></div>
+                    <span>ou par e-mail</span>
+                    <div class="flex-1 h-px bg-slate-800"></div>
+                </div>
+
+                <div class="space-y-2">
+                    <input id="account-email-input" type="email" placeholder="Adresse e-mail" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+                    <input id="account-password-input" type="password" placeholder="Mot de passe (6 caractères min.)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button type="button" onclick="loginWithEmailCloud()" class="py-3 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-extrabold text-xs active:scale-95 transition">
+                        Se connecter
+                    </button>
+                    <button type="button" onclick="registerWithEmailCloud()" class="py-3 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs active:scale-95 transition">
+                        Créer un compte
+                    </button>
+                </div>
+                <p class="text-[10px] text-slate-400 text-center leading-relaxed">
+                    Tes cartes déjà présentes sur ce téléphone seront automatiquement fusionnées dans ton compte lors de la connexion.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== ÉCRAN 2 : INTERFACE DE TRI RAPIDE (DESIGN ORIGINAL) ==================== -->
+    <div id="sorting-screen" class="hidden flex-1 flex flex-col">
+        <!-- HEADER : Liste | Accueil (203 séries FR prêtes) | Excel -->
+        <header class="sticky top-0 z-30 bg-[#0b0f19]/95 backdrop-blur-md border-b border-slate-800/90 p-3">
+            <div class="grid grid-cols-3 gap-2 items-center">
+                <button type="button" onclick="openListModal()" class="h-11 px-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700/90 text-slate-200 text-xs font-extrabold flex items-center justify-center gap-1.5 active:scale-95 transition shadow">
+                    <i class="fa-solid fa-list-ul text-slate-400"></i>
+                    <span>Liste</span>
+                    <span id="header-stock-count" class="bg-blue-600 text-white text-[10px] font-black px-1.5 py-0.5 rounded-full">0</span>
+                </button>
+
+                <button type="button" onclick="returnToHomeScreen()" class="h-11 px-2.5 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-slate-700/90 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 active:scale-95 transition shadow">
+                    <i class="fa-solid fa-house text-red-400"></i>
+                    <span>Accueil</span>
+                </button>
+
+                <button type="button" onclick="openShareModal()" class="h-11 px-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 border border-emerald-500 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 active:scale-95 transition shadow-lg shadow-emerald-950/50">
+                    <i class="fa-solid fa-share-nodes"></i>
+                    <span>Excel</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- ZONE PRINCIPALE -->
+        <main class="flex-1 flex flex-col justify-between p-3 gap-2.5 overflow-y-auto">
+            <!-- Bloc COLLECTION -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-2.5 space-y-1.5">
+                <div class="flex items-center justify-between px-0.5">
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-blue-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-folder-open text-[9px]"></i> Collection
+                    </span>
+                    <button type="button" onclick="toggleSetSearchBar()" class="text-[10px] font-bold text-slate-400 hover:text-white flex items-center gap-1 transition">
+                        <i class="fa-solid fa-magnifying-glass text-[9px]"></i> Filtrer
+                    </button>
+                </div>
+                <select id="collection-select" onchange="onCollectionChange()" class="w-full bg-slate-950 border border-slate-700/90 text-white text-xs font-bold rounded-xl px-3 py-2.5 focus:outline-none focus:border-blue-500 transition truncate">
+                    <option value="sv08">Chargement des collections...</option>
+                </select>
+                <div id="set-search-bar" class="hidden pt-1">
+                    <input id="set-search-input" type="text" oninput="filterCollectionsDropdown()" placeholder="Filtrer les 203 séries (ex: Règne Delta, 151, XY...)" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500">
+                </div>
+            </div>
+
+            <!-- Bloc POKÉMON / CARTE -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <span class="block text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Pokémon / Carte</span>
+                    <h2 id="card-name" class="text-base font-black text-white tracking-tight truncate mt-0.5">Chargement...</h2>
+                </div>
+                <span id="card-rarity" class="text-[11px] font-bold px-2.5 py-1 rounded-xl bg-slate-950 text-slate-300 border border-slate-700/80 shrink-0">Commune</span>
+            </div>
+
+            <!-- Grille 2 colonnes : NUMÉRO DE CARTE à gauche | VISUEL CARTE à droite -->
+            <div class="grid grid-cols-2 gap-2.5 items-stretch">
+                <!-- Colonne Gauche : Numéro de carte -->
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3 flex flex-col items-center justify-between text-center">
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Numéro de carte</span>
+
+                    <div class="flex items-center justify-center gap-1.5 my-2">
+                        <input id="card-number-input" type="number" inputmode="numeric" min="1" value="1" onchange="onNumberInput()" onkeyup="onNumberInputDebounced()" class="w-16 h-12 rounded-xl bg-slate-950 border-2 border-blue-500/70 text-center font-black text-xl text-white focus:outline-none focus:border-blue-400 shadow-inner">
+                        <span id="card-total-label" class="text-sm font-extrabold text-slate-400">/ 141</span>
+                    </div>
+
+                    <p class="text-[10px] text-slate-500 leading-tight">Appuie sur le chiffre pour saisir</p>
+                </div>
+
+                <!-- Colonne Droite : Visuel de la carte -->
+                <div onclick="openZoomModal()" class="bg-slate-900/90 border border-slate-800 rounded-2xl p-2 flex items-center justify-center relative cursor-pointer card-shine group min-h-[155px]">
+                    <div id="card-loader" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-900/90 rounded-2xl z-10">
+                        <i class="fa-solid fa-spinner fa-spin text-xl text-blue-400 mb-1"></i>
+                        <span class="text-[10px] text-slate-400">Chargement...</span>
+                    </div>
+
+                    <img id="card-image" src="" alt="Carte Pokémon" class="max-h-36 w-auto object-contain rounded-lg hidden" onload="onCardImageLoaded()" onerror="onCardImageError()">
+
+                    <div id="card-fallback" class="hidden flex-col items-center justify-center p-2 text-center">
+                        <i class="fa-regular fa-image text-2xl text-slate-600 mb-1"></i>
+                        <p class="text-[10px] font-bold text-slate-400">Visuel indisponible</p>
+                        <p id="fallback-card-info" class="text-[9px] text-slate-500 mt-0.5">#001</p>
+                    </div>
+
+                    <span class="absolute bottom-2 right-2 w-6 h-6 rounded-lg bg-slate-950/85 border border-slate-700 text-slate-300 flex items-center justify-center text-[10px]">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Rangée 1 : NORMALE -->
+            <div id="variant-row-normal" class="bg-slate-900/95 border border-slate-800 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm font-black text-white">Normale</span>
+                        <span id="price-badge-normal" class="text-[9.5px] font-extrabold px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-300 border border-amber-500/35 leading-tight">Cote — €</span>
+                    </div>
+                    <p id="stock-label-normal" class="text-[10px] text-slate-400 mt-0.5">Déjà en stock : 0</p>
+                </div>
+
+                <div class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl p-1">
+                    <button type="button" onclick="adjustVariantQty('Normal', -1)" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 font-black flex items-center justify-center transition">
+                        <i class="fa-solid fa-minus text-xs"></i>
+                    </button>
+                    <span id="draft-qty-normal" class="w-7 text-center text-base font-black text-white">0</span>
+                    <button type="button" onclick="adjustVariantQty('Normal', 1)" class="w-9 h-9 rounded-lg bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-black flex items-center justify-center shadow transition">
+                        <i class="fa-solid fa-plus text-xs"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Rangée 2 : REVERSE -->
+            <div id="variant-row-reverse" class="bg-slate-900/95 border border-purple-500/30 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm font-black text-purple-300">Reverse</span>
+                        <span id="price-badge-reverse" class="text-[9.5px] font-extrabold px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-300 border border-amber-500/35 leading-tight">Cote — €</span>
+                    </div>
+                    <p id="stock-label-reverse" class="text-[10px] text-slate-400 mt-0.5">Déjà en stock : 0</p>
+                </div>
+
+                <div class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-xl p-1">
+                    <button type="button" onclick="adjustVariantQty('Reverse', -1)" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 font-black flex items-center justify-center transition">
+                        <i class="fa-solid fa-minus text-xs"></i>
+                    </button>
+                    <span id="draft-qty-reverse" class="w-7 text-center text-base font-black text-white">0</span>
+                    <button type="button" onclick="adjustVariantQty('Reverse', 1)" class="w-9 h-9 rounded-lg bg-purple-600 hover:bg-purple-500 active:scale-95 text-white font-black flex items-center justify-center shadow transition">
+                        <i class="fa-solid fa-plus text-xs"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Rangée Unique : CARTE SPÉCIALE / ULTRA RARE / SECRÈTE (masque Normale & Reverse) -->
+            <div id="variant-row-special" class="hidden bg-gradient-to-r from-amber-950/35 to-slate-900 border border-amber-500/40 rounded-2xl px-3.5 py-3 flex items-center justify-between gap-2">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span id="special-variant-title" class="text-sm font-black text-amber-300">Ultra Rare / Secrète</span>
+                        <span id="price-badge-special" class="text-[9.5px] font-extrabold px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-300 border border-amber-500/40 leading-tight">Cote — €</span>
+                    </div>
+                    <p id="stock-label-special" class="text-[10px] text-slate-300 mt-0.5">Déjà en stock : 0</p>
+                </div>
+
+                <div class="flex items-center gap-2 bg-slate-950 border border-amber-500/30 rounded-xl p-1">
+                    <button type="button" onclick="adjustVariantQty('Holo', -1)" class="w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-200 font-black flex items-center justify-center transition">
+                        <i class="fa-solid fa-minus text-xs"></i>
+                    </button>
+                    <span id="draft-qty-special" class="w-7 text-center text-base font-black text-white">0</span>
+                    <button type="button" onclick="adjustVariantQty('Holo', 1)" class="w-9 h-9 rounded-lg bg-amber-600 hover:bg-amber-500 active:scale-95 text-white font-black flex items-center justify-center shadow transition">
+                        <i class="fa-solid fa-plus text-xs"></i>
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- FOOTER : Précédent | Ajout | Suivant -->
+        <footer class="sticky bottom-0 z-30 bg-[#0b0f19]/95 backdrop-blur-md border-t border-slate-800 p-3 space-y-2">
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" id="btn-prev-card" onclick="navigateCard(-1)" class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-extrabold text-slate-200 flex items-center justify-center gap-2 active:scale-95 transition">
+                    <i class="fa-solid fa-chevron-left text-[11px]"></i>
+                    <span>Précédent</span>
+                </button>
+                <button type="button" id="btn-next-card" onclick="navigateCard(1)" class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-extrabold text-slate-200 flex items-center justify-center gap-2 active:scale-95 transition">
+                    <span>Suivant</span>
+                    <i class="fa-solid fa-chevron-right text-[11px]"></i>
+                </button>
+            </div>
+            <button type="button" onclick="confirmCommitSession()" id="btn-commit-session" class="w-full py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-500 border border-amber-500 text-xs font-extrabold text-white flex items-center justify-center gap-2 shadow-lg shadow-amber-950/40 active:scale-[0.98] transition">
+                <i class="fa-solid fa-circle-plus"></i>
+                <span>Valider l'ajout au stock</span>
+                <span id="session-draft-badge" class="hidden bg-white text-amber-700 text-[10px] font-black px-2 py-0.2 rounded-full">0</span>
+            </button>
+        </footer>
+    </div>
+
+    <!-- ==================== MODALE 1 : LISTE DU STOCK (2 SOUS-ONGLETS : EN COLLECTION / DISPO VENTE-ÉCHANGE) ==================== -->
+    <div id="list-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex-col">
+        <div class="max-w-md mx-auto w-full h-full bg-[#0b0f19] flex flex-col border-x border-slate-800">
+            <!-- Header Modale Liste -->
+            <div class="sticky top-0 z-10 p-3.5 border-b border-slate-800 bg-[#0b0f19]/95 backdrop-blur-md flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <button type="button" onclick="closeListModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold flex items-center gap-1.5 shrink-0 active:scale-95 transition">
+                        <i class="fa-solid fa-arrow-left text-blue-400"></i>
+                        <span>Retour</span>
+                    </button>
+                    <div class="min-w-0">
+                        <h3 class="text-sm font-extrabold text-white truncate">Mon Stock</h3>
+                        <p id="list-summary-text" class="text-[11px] text-slate-400 truncate">0 exemplaire • 0 carte</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" onclick="openShareModal()" class="px-2.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1 active:scale-95 transition">
+                        <i class="fa-solid fa-file-export"></i>
+                        <span>Partager</span>
+                    </button>
+                    <button type="button" onclick="confirmResetStock()" title="Tout vider" class="w-9 h-9 rounded-xl bg-red-950/60 hover:bg-red-900/60 border border-red-800/60 text-red-400 flex items-center justify-center active:scale-95 transition">
+                        <i class="fa-solid fa-trash-can text-xs"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Sous-onglets : 1. En Collection | 2. Dispo Vente / Échange -->
+            <div class="px-3 pt-2.5 pb-1 bg-slate-900/60">
+                <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                    <button type="button" id="stock-tab-collection" onclick="setStockListTab('collection')" class="py-2 px-2 rounded-lg text-[11px] font-extrabold bg-blue-600 text-white shadow transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-book-bookmark"></i>
+                        <span>En collection (<span id="stock-tab-count-col">0</span>)</span>
+                    </button>
+                    <button type="button" id="stock-tab-trade" onclick="setStockListTab('trade')" class="py-2 px-2 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-tag"></i>
+                        <span>Dispo vente/échange (<span id="stock-tab-count-trade">0</span>)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Barre de recherche & filtre -->
+            <div class="p-3 border-b border-slate-800 flex gap-2 bg-slate-900/50">
+                <div class="relative flex-1">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 text-xs"></i>
+                    <input id="stock-search-input" type="text" oninput="renderStockList()" placeholder="Chercher Pokémon ou numéro..." class="w-full bg-slate-950 border border-slate-700 rounded-xl pl-8 pr-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500">
+                </div>
+                <select id="stock-filter-set" onchange="renderStockList()" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-slate-300 focus:outline-none max-w-[130px]">
+                    <option value="ALL">Toutes collections</option>
+                </select>
+            </div>
+
+            <!-- Liste scrollable -->
+            <div id="stock-list-container" class="flex-1 overflow-y-auto p-3 space-y-2">
+                <!-- Généré dynamiquement -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE 2 : PARTAGE & EXPORT EXCEL ==================== -->
+    <div id="share-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden items-end sm:items-center justify-center p-3">
+        <div class="max-w-md w-full bg-slate-900 border border-slate-700 rounded-3xl p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-extrabold text-white">Partager mon stock</h3>
+                    <p class="text-xs text-slate-400">Génère un fichier Excel propre ou copie la liste</p>
+                </div>
+                <button type="button" onclick="closeShareModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3 flex items-center justify-between">
+                <div>
+                    <p class="text-xs text-slate-400">Total prêt à partager</p>
+                    <p id="share-stats-label" class="text-sm font-extrabold text-white mt-0.5">0 cartes (0 doublons)</p>
+                </div>
+                <i class="fa-solid fa-file-excel text-2xl text-emerald-400"></i>
+            </div>
+
+            <div class="space-y-2.5">
+                <button type="button" onclick="exportToExcelFile()" class="w-full py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center justify-between shadow-lg shadow-emerald-950/50 active:scale-[0.98] transition">
+                    <span class="flex items-center gap-3">
+                        <i class="fa-solid fa-table text-lg"></i>
+                        <span>Fichier Excel (.XLSX)</span>
+                    </span>
+                    <span class="text-[11px] bg-emerald-800/80 px-2 py-0.5 rounded-lg">Recommandé</span>
+                </button>
+
+                <button type="button" onclick="shareNativeOrCopyText()" class="w-full py-3.5 px-4 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm flex items-center justify-between shadow-lg shadow-blue-950/50 active:scale-[0.98] transition">
+                    <span class="flex items-center gap-3">
+                        <i class="fa-solid fa-share-from-square text-lg"></i>
+                        <span>Partager texte (Vinted / SMS / WhatsApp)</span>
+                    </span>
+                    <i class="fa-solid fa-chevron-right text-xs opacity-70"></i>
+                </button>
+
+                <button type="button" onclick="copyTextToClipboard()" class="w-full py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs flex items-center justify-center gap-2 active:scale-[0.98] transition">
+                    <i class="fa-regular fa-copy"></i>
+                    <span>Copier le listing dans le presse-papiers</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE 3 : ZOOM HD SUR LA CARTE ==================== -->
+    <div id="zoom-modal" onclick="closeZoomModal()" class="fixed inset-0 z-50 bg-black/90 backdrop-blur-md hidden flex-col items-center justify-center p-4">
+        <div class="relative max-w-sm w-full flex flex-col items-center" onclick="event.stopPropagation()">
+            <button type="button" onclick="closeZoomModal()" class="self-end mb-2 px-3 py-1.5 rounded-full bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 border border-slate-700">
+                <i class="fa-solid fa-xmark"></i> Fermer
+            </button>
+            <img id="zoom-image" src="" alt="Carte HD" class="w-full rounded-2xl shadow-2xl border border-slate-700">
+            <p id="zoom-caption" class="text-center text-sm font-bold text-white mt-3"></p>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE 4 : SÉRIES COMMENCÉES ==================== -->
+    <div id="series-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden flex-col">
+        <div class="max-w-md mx-auto w-full h-full bg-[#0b0f19] flex flex-col border-x border-slate-800">
+            <div class="sticky top-0 z-10 p-3.5 border-b border-slate-800 bg-[#0b0f19]/95 backdrop-blur-md flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <button type="button" onclick="closeSeriesModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold flex items-center gap-1.5 shrink-0 active:scale-95 transition">
+                        <i class="fa-solid fa-arrow-left text-blue-400"></i>
+                        <span>Retour</span>
+                    </button>
+                    <div class="min-w-0">
+                        <h3 class="text-sm font-extrabold text-white truncate">Mes Collections</h3>
+                        <p id="series-summary-text" class="text-[11px] text-slate-400 truncate">0 série commencée</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeSeriesModal(); enterSortingScreen();" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold flex items-center gap-1.5 shrink-0 active:scale-95 transition">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Trier</span>
+                </button>
+            </div>
+            <div id="series-list-container" class="flex-1 overflow-y-auto p-3.5 space-y-2.5"></div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE 5 : CLASSEUR VISUEL DES CARTES EN STOCK ==================== -->
+    <div id="visual-gallery-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden flex-col">
+        <div class="max-w-md mx-auto w-full h-full bg-[#0b0f19] flex flex-col border-x border-slate-800">
+            <div class="sticky top-0 z-10 p-3.5 border-b border-slate-800 bg-[#0b0f19]/95 backdrop-blur-md flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <button type="button" onclick="closeVisualGalleryModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold flex items-center gap-1.5 shrink-0 active:scale-95 transition">
+                        <i class="fa-solid fa-arrow-left text-emerald-400"></i>
+                        <span>Retour</span>
+                    </button>
+                    <div class="min-w-0">
+                        <h3 id="gallery-modal-title" class="text-sm font-extrabold text-white truncate">Classeur Visuel</h3>
+                        <p id="gallery-summary-text" class="text-[11px] text-slate-400 truncate">0 carte en stock</p>
+                    </div>
+                </div>
+                <select id="gallery-sort-select" onchange="renderVisualGallery()" class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-[11px] font-bold text-slate-200 focus:outline-none shrink-0">
+                    <option value="price-desc">Prix ↓</option>
+                    <option value="set">Série</option>
+                    <option value="qty-desc">Quantité ↓</option>
+                </select>
+            </div>
+            <!-- Sélecteur 3 onglets dans le Classeur Visuel -->
+            <div class="px-3 pt-2.5">
+                <div class="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                    <button type="button" id="gal-tab-total" onclick="setGalleryTab('total')" class="py-1.5 px-1.5 rounded-lg text-[10.5px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition">
+                        Cartes totales
+                    </button>
+                    <button type="button" id="gal-tab-collection" onclick="setGalleryTab('collection')" class="py-1.5 px-1.5 rounded-lg text-[10.5px] font-extrabold text-slate-400 hover:text-white transition">
+                        Collection
+                    </button>
+                    <button type="button" id="gal-tab-trade" onclick="setGalleryTab('trade')" class="py-1.5 px-1.5 rounded-lg text-[10.5px] font-extrabold text-slate-400 hover:text-white transition">
+                        Vente / Échange
+                    </button>
+                </div>
+            </div>
+            <div id="visual-gallery-grid" class="flex-1 overflow-y-auto p-3 grid grid-cols-3 gap-2.5 content-start"></div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE 6 : COTE TOTALE & PÉPITES ==================== -->
+    <div id="value-breakdown-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden flex-col">
+        <div class="max-w-md mx-auto w-full h-full bg-[#0b0f19] flex flex-col border-x border-slate-800">
+            <div class="sticky top-0 z-10 p-3.5 border-b border-slate-800 bg-[#0b0f19]/95 backdrop-blur-md flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <button type="button" onclick="closeValueBreakdownModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold flex items-center gap-1.5 shrink-0 active:scale-95 transition">
+                        <i class="fa-solid fa-arrow-left text-amber-400"></i>
+                        <span>Retour</span>
+                    </button>
+                    <div class="min-w-0">
+                        <h3 id="value-modal-title" class="text-sm font-extrabold text-white truncate">Valeur Totale & Pépites</h3>
+                        <p id="value-modal-total" class="text-[11px] text-amber-400 font-bold truncate">Valeur totale : — €</p>
+                    </div>
+                </div>
+            </div>
+            <!-- Sélecteur 3 onglets dans la modale détail -->
+            <div class="px-3.5 pt-2.5">
+                <div class="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                    <button type="button" id="val-tab-total" onclick="setValueModalTab('total')" class="py-1.5 px-1.5 rounded-lg text-[10.5px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40 transition">
+                        Valeur totale
+                    </button>
+                    <button type="button" id="val-tab-collection" onclick="setValueModalTab('collection')" class="py-1.5 px-1.5 rounded-lg text-[10.5px] font-extrabold text-slate-400 hover:text-white transition">
+                        Collection
+                    </button>
+                    <button type="button" id="val-tab-trade" onclick="setValueModalTab('trade')" class="py-1.5 px-1.5 rounded-lg text-[10.5px] font-extrabold text-slate-400 hover:text-white transition">
+                        Vente / Échange
+                    </button>
+                </div>
+            </div>
+            <div id="value-breakdown-list" class="flex-1 overflow-y-auto p-3.5 space-y-2"></div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE 7 : AMIS & CLASSEURS EN TEMPS RÉEL ==================== -->
+    <div id="friends-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden flex-col">
+        <div class="max-w-md mx-auto w-full h-full bg-[#0b0f19] flex flex-col border-x border-slate-800">
+            <div class="sticky top-0 z-10 p-3.5 border-b border-slate-800 bg-[#0b0f19]/95 backdrop-blur-md flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <button type="button" onclick="closeFriendsModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold flex items-center gap-1.5 shrink-0 active:scale-95 transition">
+                        <i class="fa-solid fa-arrow-left text-indigo-400"></i>
+                        <span>Retour</span>
+                    </button>
+                    <div class="min-w-0">
+                        <h3 class="text-sm font-extrabold text-white truncate">Amis & Classeurs</h3>
+                        <p id="cloud-sync-status" class="text-[11px] text-emerald-400 font-semibold truncate">
+                            <i class="fa-solid fa-cloud-arrow-up mr-1"></i>Synchronisation en direct...
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-3.5 space-y-4">
+                <div class="bg-gradient-to-br from-indigo-950/60 to-slate-900 border border-indigo-500/35 rounded-2xl p-3.5 space-y-2.5 shadow-lg">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-300">Mon Profil Partagé</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold">
+                            <i class="fa-solid fa-wifi text-[8px] mr-1"></i>Temps réel
+                        </span>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <input id="my-pseudo-input" type="text" maxlength="20" placeholder="Ton pseudo (ex: ZE_Capman)" onchange="saveMyPseudo()" class="flex-1 bg-slate-950/90 border border-slate-700 rounded-xl px-3 py-2 text-xs font-bold text-white focus:outline-none focus:border-indigo-500">
+                        <button type="button" onclick="saveMyPseudo()" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold active:scale-95 transition">
+                            OK
+                        </button>
+                    </div>
+
+                    <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-[10px] text-slate-400">Mon Code Ami à envoyer :</p>
+                            <p id="my-friend-code-display" class="text-sm font-black font-mono text-indigo-300 tracking-wider truncate">Génération...</p>
+                        </div>
+                        <button type="button" onclick="copyMyFriendCode()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-white flex items-center gap-1.5 shrink-0 active:scale-95 transition">
+                            <i class="fa-regular fa-copy text-indigo-400"></i>
+                            <span>Copier</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 space-y-2">
+                    <label class="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Ajouter un ami via son code</label>
+                    <div class="flex items-center gap-2">
+                        <input id="add-friend-code-input" type="text" placeholder="Colle le code (ex: POK-8F3A9C)" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-xs font-mono text-white uppercase placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+                        <button type="button" onclick="addFriendByCode()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5 shrink-0 active:scale-95 transition">
+                            <i class="fa-solid fa-user-plus"></i>
+                            <span>Suivre</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between px-1">
+                        <span class="text-xs font-extrabold text-slate-300">Mes Amis suivis</span>
+                        <span id="friends-count-label" class="text-[11px] text-slate-500">0 ami</span>
+                    </div>
+                    <div id="friends-list-container" class="space-y-2.5"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE 8 : CLASSEUR VISUEL D'UN AMI ==================== -->
+    <div id="friend-gallery-modal" class="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm hidden flex-col">
+        <div class="max-w-md mx-auto w-full h-full bg-[#0b0f19] flex flex-col border-x border-slate-800">
+            <div class="sticky top-0 z-10 p-3.5 border-b border-slate-800 bg-[#0b0f19]/95 backdrop-blur-md flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <button type="button" onclick="closeFriendGalleryModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold flex items-center gap-1.5 shrink-0 active:scale-95 transition">
+                        <i class="fa-solid fa-arrow-left text-indigo-400"></i>
+                        <span>Amis</span>
+                    </button>
+                    <div class="min-w-0">
+                        <h3 id="friend-gallery-title" class="text-sm font-extrabold text-white truncate">Classeur de l'ami</h3>
+                        <p id="friend-gallery-subtitle" class="text-[11px] text-indigo-300 font-semibold truncate">0 carte • — €</p>
+                    </div>
+                </div>
+                <select id="friend-gallery-sort" onchange="renderFriendGallery()" class="bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-2 text-[11px] font-bold text-slate-200 focus:outline-none shrink-0">
+                    <option value="price-desc">Prix ↓</option>
+                    <option value="set">Série</option>
+                    <option value="qty-desc">Quantité ↓</option>
+                </select>
+            </div>
+            <div id="friend-gallery-grid" class="flex-1 overflow-y-auto p-3 grid grid-cols-3 gap-2.5 content-start"></div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE 9 : RADAR D'ÉCHANGE (DOUBLONS DISPO UNIQUEMENT) ==================== -->
+    <div id="exchange-radar-modal" class="fixed inset-0 z-50 bg-black/90 backdrop-blur-sm hidden flex-col">
+        <div class="max-w-md mx-auto w-full h-full bg-[#0b0f19] flex flex-col border-x border-slate-800">
+            <!-- Header Radar -->
+            <div class="sticky top-0 z-10 p-3.5 border-b border-slate-800 bg-[#0b0f19]/95 backdrop-blur-md flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <button type="button" onclick="closeExchangeRadarModal()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold flex items-center gap-1.5 shrink-0 active:scale-95 transition">
+                        <i class="fa-solid fa-arrow-left text-cyan-400"></i>
+                        <span>Retour</span>
+                    </button>
+                    <div class="min-w-0">
+                        <h3 class="text-sm font-extrabold text-white truncate">Radar d'échange</h3>
+                        <p class="text-[11px] text-cyan-400 font-semibold truncate">Doublons dispo (≥ 2) uniquement</p>
+                    </div>
+                </div>
+                <button type="button" onclick="copyExchangeProposal()" class="px-3 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-extrabold flex items-center gap-1.5 shrink-0 active:scale-95 transition">
+                    <i class="fa-regular fa-copy"></i>
+                    <span>Copier</span>
+                </button>
+            </div>
+
+            <!-- 2 Onglets Radar : Mes doublons pour eux | Leurs doublons pour moi -->
+            <div class="px-3.5 pt-2.5">
+                <div class="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                    <button type="button" id="radar-tab-mine" onclick="setRadarMode('mine')" class="py-2 px-2 rounded-lg text-[11px] font-extrabold bg-cyan-600 text-white shadow transition">
+                        Mes doublons (<span id="radar-count-mine">0</span>)
+                    </button>
+                    <button type="button" id="radar-tab-theirs" onclick="setRadarMode('theirs')" class="py-2 px-2 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white transition">
+                        Leurs doublons (<span id="radar-count-theirs">0</span>)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Filtre par ami & tri -->
+            <div class="p-3 border-b border-slate-800 flex gap-2 bg-slate-900/50">
+                <select id="radar-friend-filter" onchange="renderExchangeRadar()" class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-slate-200 focus:outline-none">
+                    <option value="ALL">Tous mes amis suivis (0)</option>
+                </select>
+                <select id="radar-sort-select" onchange="renderExchangeRadar()" class="bg-slate-950 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-slate-200 focus:outline-none">
+                    <option value="set">Série</option>
+                    <option value="price-desc">Prix ↓</option>
+                </select>
+            </div>
+
+            <!-- Liste des correspondances d'échange -->
+            <div id="exchange-radar-list" class="flex-1 overflow-y-auto p-3.5 space-y-2.5"></div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALE 10 : SAUVEGARDE & UPLOAD DE COLLECTION (CHANGEMENT DE TÉLÉPHONE) ==================== -->
+    <div id="backup-modal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden items-end sm:items-center justify-center p-3">
+        <div class="max-w-md w-full bg-slate-900 border border-slate-700 rounded-3xl p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-extrabold text-white">Transférer ma collection</h3>
+                    <p class="text-xs text-slate-400">Sauvegarde ou importe ton stock sur un nouveau téléphone</p>
+                </div>
+                <button type="button" onclick="closeBackupModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Étape 1 : Exporter depuis l'ancien téléphone -->
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">1. Ancien téléphone (Sauvegarder)</span>
+                    <span id="backup-current-count" class="text-[11px] font-bold text-slate-400">0 carte</span>
+                </div>
+                <p class="text-[11px] text-slate-400 leading-relaxed">
+                    Télécharge un fichier de sauvegarde complet (ton stock, ton Code Ami et tes amis) puis envoie-le sur ton nouveau téléphone (WhatsApp, Mail, Drive...).
+                </p>
+                <button type="button" onclick="exportBackupFile()" class="w-full py-3 px-4 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg shadow-amber-950/40 active:scale-[0.98] transition">
+                    <i class="fa-solid fa-download"></i>
+                    <span>Télécharger ma sauvegarde (.JSON)</span>
+                </button>
+            </div>
+
+            <!-- Étape 2 : Importer sur le nouveau téléphone -->
+            <div class="bg-slate-950 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+                <span class="block text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">2. Nouveau téléphone (Uploader)</span>
+                <p class="text-[11px] text-slate-400 leading-relaxed">
+                    Sélectionne ton fichier de sauvegarde (<strong class="text-slate-200">.JSON</strong>) ou un fichier Excel (<strong class="text-slate-200">.XLSX</strong>) généré par PokéStock.
+                </p>
+                <input id="backup-file-input" type="file" accept=".json,.xlsx,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onchange="handleBackupFileUpload(event)" class="hidden">
+                <button type="button" onclick="document.getElementById('backup-file-input').click()" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/40 active:scale-[0.98] transition">
+                    <i class="fa-solid fa-upload"></i>
+                    <span>Choisir un fichier et Uploader</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== BOÎTE DE CONFIRMATION PERSONNALISÉE ==================== -->
+    <div id="confirm-dialog" class="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="max-w-xs w-full bg-slate-900 border border-slate-700 rounded-3xl p-5 text-center space-y-4 shadow-2xl">
+            <div id="confirm-icon-wrapper" class="w-12 h-12 rounded-full bg-red-500/20 text-red-400 mx-auto flex items-center justify-center text-xl">
+                <i id="confirm-icon" class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <div>
+                <h4 id="confirm-title" class="text-base font-extrabold text-white">Confirmation</h4>
+                <p id="confirm-message" class="text-xs text-slate-400 mt-1">Es-tu sûr ?</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="closeConfirmDialog()" class="py-2.5 rounded-xl bg-slate-800 text-slate-300 text-xs font-bold">Annuler</button>
+                <button type="button" id="confirm-yes-btn" class="py-2.5 rounded-xl bg-red-600 text-white text-xs font-bold">Confirmer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== DOUBLE POP-UP DE SUPPRESSION DE COLLECTION ==================== -->
+    <!-- Étape 1 : Gros pop-up d'avertissement -->
+    <div id="reset-step1-modal" class="fixed inset-0 z-[65] bg-black/85 backdrop-blur-md hidden items-center justify-center p-4">
+        <div class="max-w-sm w-full bg-slate-900 border-2 border-amber-500/70 rounded-3xl p-6 text-center space-y-5 shadow-2xl">
+            <div class="w-16 h-16 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-400 mx-auto flex items-center justify-center text-3xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <div class="space-y-2">
+                <h4 class="text-xl font-black text-white uppercase tracking-tight">Attention !</h4>
+                <p id="reset-step1-desc" class="text-sm font-semibold text-slate-200 leading-relaxed">
+                    L'intégralité de ta collection va être supprimée définitivement.
+                </p>
+                <p id="reset-step1-count" class="text-xs text-amber-300 font-bold pt-1">0 carte enregistrée sera effacée</p>
+            </div>
+            <div class="grid grid-cols-2 gap-3 pt-1">
+                <button type="button" onclick="closeResetModals()" class="py-3.5 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-sm font-extrabold active:scale-95 transition">
+                    Annuler
+                </button>
+                <button type="button" onclick="proceedToResetStep2()" class="py-3.5 px-4 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white text-sm font-extrabold shadow-lg shadow-amber-950/50 active:scale-95 transition">
+                    Valider
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Étape 2 : Gros pop-up rouge "Sûr ?" -->
+    <div id="reset-step2-modal" class="fixed inset-0 z-[66] bg-black/90 backdrop-blur-md hidden items-center justify-center p-4">
+        <div class="max-w-sm w-full bg-red-950 border-2 border-red-500 rounded-3xl p-6 text-center space-y-5 shadow-[0_0_50px_rgba(239,68,68,0.45)]">
+            <div class="w-16 h-16 rounded-full bg-red-600 text-white mx-auto flex items-center justify-center text-3xl shadow-lg animate-pulse">
+                <i class="fa-solid fa-trash-can"></i>
+            </div>
+            <div class="space-y-2">
+                <h4 class="text-3xl font-black text-white tracking-tight">Sûr ?</h4>
+                <p id="reset-step2-desc" class="text-xs font-semibold text-red-200 leading-relaxed">
+                    Cette action est irréversible : tout ton stock local et synchronisé sera remis à zéro.
+                </p>
+            </div>
+            <div class="grid grid-cols-2 gap-3 pt-1">
+                <button type="button" onclick="closeResetModals()" class="py-3.5 px-4 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-red-800/70 text-slate-200 text-sm font-extrabold active:scale-95 transition">
+                    Annuler
+                </button>
+                <button type="button" onclick="executeFullCollectionReset()" class="py-3.5 px-4 rounded-2xl bg-red-600 hover:bg-red-500 border border-red-400 text-white text-sm font-black shadow-lg shadow-red-950/70 active:scale-95 transition">
+                    Valider
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[70] bg-slate-800 border border-slate-600 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200 flex items-center gap-2 whitespace-nowrap">
+        <i id="toast-icon" class="fa-solid fa-circle-check text-emerald-400"></i>
+        <span id="toast-msg">Action effectuée</span>
+    </div>
+
+    <!-- ==================== LOGIQUE JAVASCRIPT ==================== -->
+    <script>
+        const STORAGE_KEY = 'pokestock_inventory_v1';
+        const LAST_SET_KEY = 'pokestock_last_set_v1';
+        const TCGDEX_API_BASE = 'https://api.tcgdex.net/v2/fr';
+
+        const FALLBACK_COLLECTIONS = [
+            { id: 'sv08', name: 'Étincelles Déferlantes (SV08)', total: 191, logo: '', releaseDate: '2024-11-08' },
+            { id: 'sv07', name: 'Couronne Stellaire (SV07)', total: 142, logo: '', releaseDate: '2024-09-13' },
+            { id: 'sv06.5', name: 'Fable Nébuleuse (SV6.5)', total: 64, logo: '', releaseDate: '2024-08-02' },
+            { id: 'sv06', name: 'Mascarade Crépusculaire (SV06)', total: 167, logo: '', releaseDate: '2024-05-24' },
+            { id: 'sv05', name: 'Forces Temporelles (SV05)', total: 162, logo: '', releaseDate: '2024-03-22' },
+            { id: 'sv04.5', name: 'Destinées de Paldea (SV4.5)', total: 91, logo: '', releaseDate: '2024-01-26' },
+            { id: 'sv04', name: 'Faille Paradoxe (SV04)', total: 182, logo: '', releaseDate: '2023-11-03' },
+            { id: 'sv03.5', name: 'Écarlate et Violet - 151 (MEW)', total: 165, logo: '', releaseDate: '2023-09-22' },
+            { id: 'sv03', name: 'Flammes Obsidiennes (SV03)', total: 197, logo: '', releaseDate: '2023-08-11' },
+            { id: 'sv02', name: 'Évolutions à Paldea (SV02)', total: 193, logo: '', releaseDate: '2023-06-09' },
+            { id: 'sv01', name: 'Écarlate et Violet (SV01)', total: 198, logo: '', releaseDate: '2023-03-31' },
+            { id: 'swsh12.5', name: 'Zénith Suprême (CRZ)', total: 159, logo: '', releaseDate: '2023-01-20' },
+            { id: 'swsh12', name: 'Tempête Argentée (SIT)', total: 195, logo: '', releaseDate: '2022-11-11' },
+            { id: 'swsh11', name: 'Origine Perdue (LOR)', total: 196, logo: '', releaseDate: '2022-09-09' },
+            { id: 'swsh10', name: 'Astres Radieux (ASR)', total: 189, logo: '', releaseDate: '2022-05-27' },
+            { id: 'swsh9', name: 'Stars Étincelantes (BRS)', total: 172, logo: '', releaseDate: '2022-02-25' },
+            { id: 'swsh8', name: 'Poing de Fusion (FST)', total: 264, logo: '', releaseDate: '2021-11-12' },
+            { id: 'swsh7', name: 'Évolution Céleste (EVS)', total: 203, logo: '', releaseDate: '2021-08-27' },
+            { id: 'base1', name: 'Set de Base (Wizards)', total: 102, logo: '', releaseDate: '1999-11-18' }
+        ];
+
+        let collections = [...FALLBACK_COLLECTIONS];
+        let currentSetId = 'sv08';
+        let currentCardNumber = 1;
+        let currentVariant = 'Normal';
+        let currentCondition = 'NM';
+        let currentCardMeta = null;
+        let cardCache = {};
+        let permanentStock = {};
+        let sessionDraft = {};
+        let debounceTimer = null;
+        let confirmCallback = null;
+        let stockListTab = 'collection'; // 'collection' ou 'trade'
+        let homeValueStatMode = 'total'; // 'total' -> 'collection' -> 'trade'
+        let homeCardsStatMode = 'total'; // 'total' -> 'collection' -> 'trade'
+        let valueModalTab = 'total';
+        let galleryModalTab = 'total';
+        window.addEventListener('DOMContentLoaded', async () => {
+            document.getElementById('home-screen').classList.remove('hidden');
+            document.getElementById('sorting-screen').classList.add('hidden');
+            loadPermanentStockFromStorage();
+            updateHomeStats();
+            updateGlobalCounters();
+            await initCollections();
+        });
+
+        // Gestion du bouton / geste Retour natif du téléphone
+        window.addEventListener('popstate', () => {
+            const zoomModal = document.getElementById('zoom-modal');
+            const accountModal = document.getElementById('account-modal');
+            const backupModal = document.getElementById('backup-modal');
+            const friendGalleryModal = document.getElementById('friend-gallery-modal');
+            const friendsModal = document.getElementById('friends-modal');
+            const radarModal = document.getElementById('exchange-radar-modal');
+            const shareModal = document.getElementById('share-modal');
+            const listModal = document.getElementById('list-modal');
+            const seriesModal = document.getElementById('series-modal');
+            const galleryModal = document.getElementById('visual-gallery-modal');
+            const valueModal = document.getElementById('value-breakdown-modal');
+            const sortingScreen = document.getElementById('sorting-screen');
+
+            if (!zoomModal.classList.contains('hidden')) {
+                zoomModal.classList.add('hidden');
+                zoomModal.classList.remove('flex');
+            } else if (accountModal && !accountModal.classList.contains('hidden')) {
+                accountModal.classList.add('hidden');
+                accountModal.classList.remove('flex');
+            } else if (backupModal && !backupModal.classList.contains('hidden')) {
+                backupModal.classList.add('hidden');
+                backupModal.classList.remove('flex');
+            } else if (!friendGalleryModal.classList.contains('hidden')) {
+                friendGalleryModal.classList.add('hidden');
+                friendGalleryModal.classList.remove('flex');
+            } else if (!friendsModal.classList.contains('hidden')) {
+                friendsModal.classList.add('hidden');
+                friendsModal.classList.remove('flex');
+            } else if (!radarModal.classList.contains('hidden')) {
+                radarModal.classList.add('hidden');
+                radarModal.classList.remove('flex');
+            } else if (!shareModal.classList.contains('hidden')) {
+                shareModal.classList.add('hidden');
+                shareModal.classList.remove('flex');
+            } else if (!listModal.classList.contains('hidden')) {
+                listModal.classList.add('hidden');
+                listModal.classList.remove('flex');
+            } else if (!seriesModal.classList.contains('hidden')) {
+                seriesModal.classList.add('hidden');
+                seriesModal.classList.remove('flex');
+            } else if (!galleryModal.classList.contains('hidden')) {
+                galleryModal.classList.add('hidden');
+                galleryModal.classList.remove('flex');
+            } else if (!valueModal.classList.contains('hidden')) {
+                valueModal.classList.add('hidden');
+                valueModal.classList.remove('flex');
+            } else if (!sortingScreen.classList.contains('hidden')) {
+                sortingScreen.classList.add('hidden');
+                document.getElementById('home-screen').classList.remove('hidden');
+                updateHomeStats();
+            }
+        });
+
+        function openAccountModal() {
+            pushMobileBackState();
+            const modal = document.getElementById('account-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAccountModal() {
+            const modal = document.getElementById('account-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function pushMobileBackState() {
+            try {
+                history.pushState({ pokestockView: Date.now() }, '');
+            } catch (e) {}
+        }
+
+        function enterSortingScreen() {
+            pushMobileBackState();
+            document.getElementById('home-screen').classList.add('hidden');
+            document.getElementById('sorting-screen').classList.remove('hidden');
+            loadCurrentCardDisplay();
+        }
+
+        function returnToHomeScreen() {
+            document.getElementById('sorting-screen').classList.add('hidden');
+            document.getElementById('home-screen').classList.remove('hidden');
+            updateHomeStats();
+        }
+
+        function computePortfolioValues() {
+            const items = Object.values(permanentStock);
+            let totalValue = 0;
+            let collectionValue = 0;
+            let tradeValue = 0;
+            let hasAnyPrice = false;
+
+            items.forEach(item => {
+                if (typeof item.price === 'number' && !isNaN(item.price) && item.price > 0 && item.qty > 0) {
+                    hasAnyPrice = true;
+                    totalValue += item.price * item.qty;
+                    collectionValue += item.price * 1;
+                    if (item.qty >= 2) {
+                        tradeValue += item.price * (item.qty - 1);
+                    }
+                }
+            });
+
+            return { totalValue, collectionValue, tradeValue, hasAnyPrice };
+        }
+
+        function cycleHomeValueStatMode() {
+            const order = ['total', 'collection', 'trade'];
+            const nextIdx = (order.indexOf(homeValueStatMode) + 1) % order.length;
+            homeValueStatMode = order[nextIdx];
+            updateHomeStats();
+        }
+
+        function cycleHomeCardsStatMode() {
+            const order = ['total', 'collection', 'trade'];
+            const nextIdx = (order.indexOf(homeCardsStatMode) + 1) % order.length;
+            homeCardsStatMode = order[nextIdx];
+            updateHomeStats();
+        }
+
+        function updateHomeStats() {
+            const items = Object.values(permanentStock);
+            const totalUnits = items.reduce((acc, item) => acc + item.qty, 0);
+            const collectionUnits = items.filter(item => item.qty >= 1).length;
+            const tradeUnits = items.filter(item => item.qty >= 2).reduce((acc, item) => acc + (item.qty - 1), 0);
+            const uniqueSets = new Set(items.map(item => item.setId));
+
+            const { totalValue, collectionValue, tradeValue, hasAnyPrice } = computePortfolioValues();
+
+            const cardsValEl = document.getElementById('home-stat-cards');
+            const cardsLabelEl = document.getElementById('home-stat-cards-label');
+            const cardsDotsEl = document.getElementById('home-cards-mode-dots');
+
+            if (homeCardsStatMode === 'collection') {
+                cardsValEl.textContent = collectionUnits;
+                cardsValEl.className = "text-xl font-black text-blue-400 leading-tight";
+                cardsLabelEl.innerHTML = `<i class="fa-solid fa-book-bookmark text-blue-400 text-[9px]"></i> Collection`;
+                if (cardsDotsEl) cardsDotsEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span><span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span><span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>`;
+            } else if (homeCardsStatMode === 'trade') {
+                cardsValEl.textContent = tradeUnits;
+                cardsValEl.className = "text-xl font-black text-amber-400 leading-tight";
+                cardsLabelEl.innerHTML = `<i class="fa-solid fa-tag text-amber-400 text-[9px]"></i> Vente / Échange`;
+                if (cardsDotsEl) cardsDotsEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span><span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span><span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>`;
+            } else {
+                cardsValEl.textContent = totalUnits;
+                cardsValEl.className = "text-xl font-black text-emerald-400 leading-tight";
+                cardsLabelEl.innerHTML = `<i class="fa-solid fa-table-cells text-emerald-400 text-[9px]"></i> Cartes totales`;
+                if (cardsDotsEl) cardsDotsEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span><span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>`;
+            }
+
+            document.getElementById('home-stat-sets').textContent = uniqueSets.size;
+
+            const valEl = document.getElementById('home-stat-value');
+            const labelEl = document.getElementById('home-stat-value-label');
+            const dotsEl = document.getElementById('home-value-mode-dots');
+
+            if (homeValueStatMode === 'collection') {
+                valEl.textContent = hasAnyPrice ? formatEuro(collectionValue) : '— €';
+                valEl.className = "text-lg font-black text-blue-400 leading-tight";
+                labelEl.innerHTML = `<i class="fa-solid fa-book-bookmark text-blue-400 text-[9px]"></i> Valeur collection`;
+                if (dotsEl) dotsEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span><span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span><span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>`;
+            } else if (homeValueStatMode === 'trade') {
+                valEl.textContent = hasAnyPrice ? formatEuro(tradeValue) : '— €';
+                valEl.className = "text-lg font-black text-emerald-400 leading-tight";
+                labelEl.innerHTML = `<i class="fa-solid fa-tag text-emerald-400 text-[9px]"></i> Vente / Échange`;
+                if (dotsEl) dotsEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span><span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span><span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>`;
+            } else {
+                valEl.textContent = hasAnyPrice ? formatEuro(totalValue) : '— €';
+                valEl.className = "text-lg font-black text-amber-400 leading-tight";
+                labelEl.innerHTML = `<i class="fa-solid fa-gem text-amber-400 text-[9px]"></i> Valeur totale`;
+                if (dotsEl) dotsEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span><span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span><span class="w-1.5 h-1.5 rounded-full bg-slate-700"></span>`;
+            }
+
+            if (typeof updateRadarBadgeCount === 'function') {
+                updateRadarBadgeCount();
+            }
+        }
+
+        function loadPermanentStockFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) permanentStock = JSON.parse(raw) || {};
+            } catch (e) {
+                permanentStock = {};
+            }
+        }
+
+        function savePermanentStock() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(permanentStock));
+            } catch (e) {}
+            updateGlobalCounters();
+            updateHomeStats();
+            if (typeof syncStockToCloud === 'function') {
+                syncStockToCloud();
+            }
+        }
+
+        // -------------------- COLLECTIONS (API TCGdex) --------------------
+        async function initCollections() {
+            const homeBadge = document.getElementById('home-api-badge');
+            try {
+                const res = await fetch(`${TCGDEX_API_BASE}/sets`);
+                if (!res.ok) throw new Error('Erreur API');
+                const data = await res.json();
+
+                const validSets = data
+                    .filter(s => s.id && s.name && s.cardCount && (s.cardCount.total > 0 || s.cardCount.official > 0))
+                    .map(s => {
+                        const officialCount = s.cardCount.official || s.cardCount.total || 0;
+                        const fullCount = Math.max(s.cardCount.total || 0, officialCount);
+                        return {
+                            id: s.id,
+                            name: s.name,
+                            officialTotal: officialCount,
+                            total: fullCount,
+                            logo: s.logo || '',
+                            releaseDate: s.releaseDate || ''
+                        };
+                    })
+                    .reverse();
+
+                if (validSets.length > 0) {
+                    collections = validSets;
+                }
+                if (homeBadge) {
+                    homeBadge.innerHTML = `<i class="fa-solid fa-circle text-[7px] text-emerald-400 mr-1 align-middle"></i>${collections.length} séries FR`;
+                }
+            } catch (err) {
+                if (homeBadge) {
+                    homeBadge.innerHTML = `<i class="fa-solid fa-circle text-[7px] text-amber-400 mr-1 align-middle"></i>Catalogue hors-ligne`;
+                }
+            }
+
+            populateCollectionsDropdown(collections);
+
+            const savedSet = localStorage.getItem(LAST_SET_KEY);
+            if (savedSet && collections.some(c => c.id === savedSet)) {
+                currentSetId = savedSet;
+            } else if (collections.length > 0) {
+                currentSetId = collections[0].id;
+            }
+            document.getElementById('collection-select').value = currentSetId;
+            updateHomeStats();
+        }
+
+        function populateCollectionsDropdown(list) {
+            const select = document.getElementById('collection-select');
+            if (!list || list.length === 0) {
+                select.innerHTML = `<option value="${currentSetId}">Aucune série trouvée</option>`;
+                return;
+            }
+            select.innerHTML = list.map(col =>
+                `<option value="${col.id}">${col.name} (${col.total} cartes)</option>`
+            ).join('');
+            if (list.some(c => c.id === currentSetId)) {
+                select.value = currentSetId;
+            }
+        }
+
+        function toggleSetSearchBar() {
+            const bar = document.getElementById('set-search-bar');
+            const input = document.getElementById('set-search-input');
+            const isHidden = bar.classList.contains('hidden');
+            if (isHidden) {
+                bar.classList.remove('hidden');
+                input.focus();
+            } else {
+                bar.classList.add('hidden');
+                input.value = '';
+                populateCollectionsDropdown(collections);
+            }
+        }
+
+        function filterCollectionsDropdown() {
+            const query = (document.getElementById('set-search-input').value || '').trim().toLowerCase();
+            if (!query) {
+                populateCollectionsDropdown(collections);
+                return;
+            }
+            const filtered = collections.filter(c =>
+                c.name.toLowerCase().includes(query) || c.id.toLowerCase().includes(query)
+            );
+            populateCollectionsDropdown(filtered);
+            if (filtered.length > 0 && !filtered.some(c => c.id === currentSetId)) {
+                currentSetId = filtered[0].id;
+                document.getElementById('collection-select').value = currentSetId;
+                currentCardNumber = 1;
+                document.getElementById('card-number-input').value = 1;
+                loadCurrentCardDisplay();
+            }
+        }
+
+        function onCollectionChange() {
+            currentSetId = document.getElementById('collection-select').value;
+            localStorage.setItem(LAST_SET_KEY, currentSetId);
+            currentCardNumber = 1;
+            document.getElementById('card-number-input').value = 1;
+            loadCurrentCardDisplay();
+        }
+
+        function onNumberInputDebounced() {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(() => onNumberInput(), 350);
+        }
+
+        function onNumberInput() {
+            const input = document.getElementById('card-number-input');
+            let val = parseInt(input.value, 10);
+            if (isNaN(val) || val < 1) val = 1;
+            currentCardNumber = val;
+            loadCurrentCardDisplay();
+        }
+
+        function navigateCard(delta) {
+            const setInfo = getSetDetails(currentSetId);
+            const maxCards = setInfo ? setInfo.total : 300;
+            let next = currentCardNumber + delta;
+            if (next < 1) next = 1;
+            if (next > maxCards) next = maxCards;
+            currentCardNumber = next;
+            document.getElementById('card-number-input').value = next;
+            loadCurrentCardDisplay();
+        }
+
+        function getSetDetails(setId) {
+            return collections.find(c => c.id === setId) || { id: setId, name: setId.toUpperCase(), officialTotal: 191, total: 191 };
+        }
+
+        function formatCardNumber(num, total) {
+            const padLen = Math.max(3, String(total || 100).length);
+            return String(num).padStart(padLen, '0');
+        }
+
+        function isSpecialSingleVersionCard(data, cardNum, setInfo) {
+            const officialMax = setInfo?.officialTotal || setInfo?.total || 999;
+            if (cardNum > officialMax) return true;
+
+            if (data && data.variants && data.variants.reverse === false && data.variants.normal === false) {
+                return true;
+            }
+
+            const rarityLower = (data?.rarity || '').toLowerCase();
+            const specialKeywords = [
+                'ultra', 'secrète', 'secrete', 'secret', 'illustration', 'hyper',
+                'arc-en-ciel', 'rainbow', 'gold', 'dorée', 'shiny', 'radieux',
+                'magnifique', 'high-tech', 'ace spec', 'ex', 'gx', 'vmax', 'vstar', 'v-union', 'mega', 'méga', 'prime', 'légende'
+            ];
+            return specialKeywords.some(kw => rarityLower.includes(kw));
+        }
+
+        // -------------------- AFFICHAGE CARTE & PRIX CARDMARKET --------------------
+        async function loadCurrentCardDisplay() {
+            const setInfo = getSetDetails(currentSetId);
+            const padBase = setInfo.officialTotal || setInfo.total;
+            const formattedNum = formatCardNumber(currentCardNumber, padBase);
+            document.getElementById('card-total-label').textContent = `/ ${setInfo.total}`;
+
+            const loader = document.getElementById('card-loader');
+            const img = document.getElementById('card-image');
+            const fallback = document.getElementById('card-fallback');
+
+            loader.classList.remove('hidden');
+            img.classList.add('hidden');
+            fallback.classList.add('hidden');
+            fallback.classList.remove('flex');
+
+            const cacheKey = `${currentSetId}-${currentCardNumber}`;
+            if (cardCache[cacheKey]) {
+                applyCardMetadata(cardCache[cacheKey], formattedNum, setInfo);
+                return;
+            }
+
+            const paddedId = `${currentSetId}-${formattedNum}`;
+            const rawId = `${currentSetId}-${currentCardNumber}`;
+
+            try {
+                let data = null;
+                let res = await fetch(`${TCGDEX_API_BASE}/cards/${paddedId}`);
+                if (res.ok) {
+                    data = await res.json();
+                } else {
+                    res = await fetch(`${TCGDEX_API_BASE}/cards/${rawId}`);
+                    if (res.ok) data = await res.json();
+                }
+
+                if (data && data.name) {
+                    const prices = extractCardmarketPrices(data);
+                    const specialOnly = isSpecialSingleVersionCard(data, currentCardNumber, setInfo);
+                    const meta = {
+                        name: data.name,
+                        rarity: data.rarity || 'Commune',
+                        image: data.image ? `${data.image}/high.webp` : '',
+                        price: prices.normal,
+                        priceReverse: prices.reverse,
+                        isSpecialOnly: specialOnly
+                    };
+                    cardCache[cacheKey] = meta;
+                    applyCardMetadata(meta, formattedNum, setInfo);
+                } else {
+                    throw new Error('Introuvable');
+                }
+            } catch (e) {
+                const fallbackMeta = {
+                    name: `Carte #${formattedNum}`,
+                    rarity: 'Inconnue',
+                    image: '',
+                    price: null,
+                    priceReverse: null,
+                    isSpecialOnly: currentCardNumber > (setInfo.officialTotal || setInfo.total)
+                };
+                applyCardMetadata(fallbackMeta, formattedNum, setInfo);
+            }
+        }
+
+        function extractCardmarketPrices(cardData) {
+            const cm = cardData?.pricing?.cardmarket;
+            if (!cm) return { normal: null, reverse: null };
+            let normal = null;
+            for (const val of [cm.trend, cm.avg7, cm.avg30, cm.avg, cm.low]) {
+                if (typeof val === 'number' && !isNaN(val) && val > 0) {
+                    normal = Math.round(val * 100) / 100;
+                    break;
+                }
+            }
+            let reverse = null;
+            for (const val of [cm['reverse-holo-trend'], cm['reverse-holo-avg7'], cm['reverse-holo-avg30'], cm['reverse-holo-sell'], cm['reverse-holo-low']]) {
+                if (typeof val === 'number' && !isNaN(val) && val > 0) {
+                    reverse = Math.round(val * 100) / 100;
+                    break;
+                }
+            }
+            return { normal, reverse: reverse || normal };
+        }
+
+        function formatEuro(val) {
+            if (typeof val !== 'number' || isNaN(val) || val <= 0) return '— €';
+            return val.toFixed(2).replace('.', ',') + ' €';
+        }
+
+        function applyCardMetadata(meta, formattedNum, setInfo) {
+            currentCardMeta = {
+                setId: currentSetId,
+                setName: setInfo.name,
+                number: formattedNum,
+                numberInt: currentCardNumber,
+                total: setInfo.total,
+                name: meta.name,
+                rarity: meta.rarity,
+                image: meta.image,
+                price: meta.price,
+                priceReverse: meta.priceReverse,
+                isSpecialOnly: Boolean(meta.isSpecialOnly)
+            };
+
+            document.getElementById('card-name').textContent = meta.name;
+            document.getElementById('card-rarity').textContent = meta.rarity;
+            document.getElementById('fallback-card-info').textContent = `#${formattedNum}`;
+
+            const rowNorm = document.getElementById('variant-row-normal');
+            const rowRev = document.getElementById('variant-row-reverse');
+            const rowSpec = document.getElementById('variant-row-special');
+
+            if (currentCardMeta.isSpecialOnly) {
+                rowNorm.classList.add('hidden');
+                rowRev.classList.add('hidden');
+                rowSpec.classList.remove('hidden');
+                document.getElementById('special-variant-title').textContent = meta.rarity && meta.rarity !== 'Inconnue' ? meta.rarity : 'Ultra Rare / Secrète';
+                const badgeSpec = document.getElementById('price-badge-special');
+                if (badgeSpec) {
+                    badgeSpec.textContent = meta.price > 0 ? `Cote ${formatEuro(meta.price)}` : 'Cote — €';
+                }
+            } else {
+                rowNorm.classList.remove('hidden');
+                rowRev.classList.remove('hidden');
+                rowSpec.classList.add('hidden');
+
+                const badgeNorm = document.getElementById('price-badge-normal');
+                const badgeRev = document.getElementById('price-badge-reverse');
+                if (badgeNorm) {
+                    badgeNorm.textContent = meta.price > 0 ? `Cote ${formatEuro(meta.price)}` : 'Cote — €';
+                }
+                if (badgeRev) {
+                    const revPrice = meta.priceReverse || meta.price;
+                    badgeRev.textContent = revPrice > 0 ? `Cote ${formatEuro(revPrice)}` : 'Cote — €';
+                }
+            }
+
+            const img = document.getElementById('card-image');
+            if (meta.image) {
+                img.src = meta.image;
+            } else {
+                onCardImageError();
+            }
+            syncCurrentCardControls();
+        }
+
+        function onCardImageLoaded() {
+            document.getElementById('card-loader').classList.add('hidden');
+            document.getElementById('card-fallback').classList.add('hidden');
+            document.getElementById('card-fallback').classList.remove('flex');
+            document.getElementById('card-image').classList.remove('hidden');
+        }
+
+        function onCardImageError() {
+            document.getElementById('card-loader').classList.add('hidden');
+            document.getElementById('card-image').classList.add('hidden');
+            const fallback = document.getElementById('card-fallback');
+            fallback.classList.remove('hidden');
+            fallback.classList.add('flex');
+        }
+
+        // -------------------- VARIANTE, ÉTAT & QUANTITÉ (BROUILLON SESSION) --------------------
+        function selectVariant(variant) {
+            currentVariant = variant;
+            document.querySelectorAll('.variant-btn').forEach(btn => {
+                if (btn.dataset.variant === variant) {
+                    btn.className = "variant-btn py-2 px-2 rounded-xl text-xs font-bold border transition bg-red-600 border-red-500 text-white shadow";
+                } else {
+                    btn.className = "variant-btn py-2 px-2 rounded-xl text-xs font-bold border transition bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700";
+                }
+            });
+            syncCurrentCardControls();
+        }
+
+        function selectCondition(cond) {
+            currentCondition = cond;
+            document.querySelectorAll('.cond-btn').forEach(btn => {
+                if (btn.dataset.cond === cond) {
+                    btn.className = "cond-btn py-1.5 rounded-lg text-xs font-bold border transition bg-emerald-600/25 border-emerald-500 text-emerald-300";
+                } else {
+                    btn.className = "cond-btn py-1.5 rounded-lg text-xs font-bold border transition bg-slate-800 border-slate-700 text-slate-400";
+                }
+            });
+            syncCurrentCardControls();
+        }
+
+        function buildInventoryKey(setId, number, variant, condition) {
+            return `${setId}_${number}_${variant}_${condition}`;
+        }
+
+        function syncCurrentCardControls() {
+            if (!currentCardMeta) return;
+            const keyNorm = buildInventoryKey(currentCardMeta.setId, currentCardMeta.number, 'Normal', 'NM');
+            const keyRev = buildInventoryKey(currentCardMeta.setId, currentCardMeta.number, 'Reverse', 'NM');
+            const keySpec = buildInventoryKey(currentCardMeta.setId, currentCardMeta.number, 'Holo', 'NM');
+
+            const draftNorm = sessionDraft[keyNorm] ? sessionDraft[keyNorm].qty : 0;
+            const draftRev = sessionDraft[keyRev] ? sessionDraft[keyRev].qty : 0;
+            const draftSpec = sessionDraft[keySpec] ? sessionDraft[keySpec].qty : 0;
+
+            const savedNorm = Object.values(permanentStock)
+                .filter(i => i.setId === currentCardMeta.setId && i.number === currentCardMeta.number && i.variant === 'Normal')
+                .reduce((acc, i) => acc + i.qty, 0);
+            const savedRev = Object.values(permanentStock)
+                .filter(i => i.setId === currentCardMeta.setId && i.number === currentCardMeta.number && i.variant === 'Reverse')
+                .reduce((acc, i) => acc + i.qty, 0);
+            const savedSpec = Object.values(permanentStock)
+                .filter(i => i.setId === currentCardMeta.setId && i.number === currentCardMeta.number && i.variant === 'Holo')
+                .reduce((acc, i) => acc + i.qty, 0);
+
+            const stockLabelNorm = document.getElementById('stock-label-normal');
+            const stockLabelRev = document.getElementById('stock-label-reverse');
+            const stockLabelSpec = document.getElementById('stock-label-special');
+            if (stockLabelNorm) stockLabelNorm.textContent = `Déjà en stock : ${savedNorm}`;
+            if (stockLabelRev) stockLabelRev.textContent = `Déjà en stock : ${savedRev}`;
+            if (stockLabelSpec) stockLabelSpec.textContent = `Déjà en stock : ${savedSpec}`;
+
+            const qtyNormEl = document.getElementById('draft-qty-normal');
+            const qtyRevEl = document.getElementById('draft-qty-reverse');
+            const qtySpecEl = document.getElementById('draft-qty-special');
+            if (qtyNormEl) {
+                qtyNormEl.textContent = draftNorm;
+                qtyNormEl.className = draftNorm > 0 ? "w-7 text-center text-base font-black text-blue-400" : "w-7 text-center text-base font-black text-white";
+            }
+            if (qtyRevEl) {
+                qtyRevEl.textContent = draftRev;
+                qtyRevEl.className = draftRev > 0 ? "w-7 text-center text-base font-black text-purple-400" : "w-7 text-center text-base font-black text-white";
+            }
+            if (qtySpecEl) {
+                qtySpecEl.textContent = draftSpec;
+                qtySpecEl.className = draftSpec > 0 ? "w-7 text-center text-base font-black text-amber-400" : "w-7 text-center text-base font-black text-white";
+            }
+        }
+
+        function adjustVariantQty(variant, delta) {
+            if (!currentCardMeta) return;
+            const key = buildInventoryKey(currentCardMeta.setId, currentCardMeta.number, variant, 'NM');
+            const currentQty = sessionDraft[key] ? sessionDraft[key].qty : 0;
+            const nextQty = Math.max(0, currentQty + delta);
+            const unitPrice = variant === 'Reverse'
+                ? (currentCardMeta.priceReverse || currentCardMeta.price)
+                : currentCardMeta.price;
+
+            if (nextQty === 0) {
+                delete sessionDraft[key];
+            } else {
+                sessionDraft[key] = {
+                    key,
+                    setId: currentCardMeta.setId,
+                    setName: currentCardMeta.setName,
+                    number: currentCardMeta.number,
+                    numberInt: currentCardMeta.numberInt,
+                    total: currentCardMeta.total,
+                    name: currentCardMeta.name,
+                    rarity: currentCardMeta.rarity,
+                    image: currentCardMeta.image,
+                    price: unitPrice,
+                    variant: variant,
+                    condition: 'NM',
+                    qty: nextQty,
+                    updatedAt: Date.now()
+                };
+            }
+            updateGlobalCounters();
+            syncCurrentCardControls();
+        }
+
+        function adjustCurrentCardQty(delta) {
+            adjustVariantQty(currentVariant || 'Normal', delta);
+        }
+
+        function updateGlobalCounters() {
+            const totalUnits = Object.values(permanentStock).reduce((acc, item) => acc + item.qty, 0);
+            document.getElementById('header-stock-count').textContent = totalUnits;
+
+            const draftUnits = Object.values(sessionDraft).reduce((acc, item) => acc + item.qty, 0);
+            const draftBadge = document.getElementById('session-draft-badge');
+            if (draftUnits > 0) {
+                draftBadge.textContent = `+${draftUnits}`;
+                draftBadge.classList.remove('hidden');
+            } else {
+                draftBadge.classList.add('hidden');
+            }
+        }
+
+        function confirmCommitSession() {
+            const draftItems = Object.values(sessionDraft);
+            const totalDraftUnits = draftItems.reduce((acc, item) => acc + item.qty, 0);
+
+            if (totalDraftUnits === 0) {
+                showToast("Aucune nouvelle carte saisie (utilise + d'abord)", "info");
+                return;
+            }
+
+            openConfirmDialog(
+                "Ajouter au stock ?",
+                `Ajouter ${totalDraftUnits} carte(s) (${draftItems.length} référence(s)) à ton inventaire enregistré ?`,
+                "fa-circle-plus",
+                "bg-amber-500/20 text-amber-400",
+                "bg-amber-600 text-white",
+                () => {
+                    executeCommitSessionToStock();
+                }
+            );
+        }
+
+        function executeCommitSessionToStock() {
+            const draftItems = Object.values(sessionDraft);
+            let addedCount = 0;
+
+            draftItems.forEach(draftItem => {
+                addedCount += draftItem.qty;
+                if (permanentStock[draftItem.key]) {
+                    permanentStock[draftItem.key].qty += draftItem.qty;
+                    permanentStock[draftItem.key].updatedAt = Date.now();
+                    if (typeof draftItem.price === 'number' && draftItem.price > 0) {
+                        permanentStock[draftItem.key].price = draftItem.price;
+                    }
+                } else {
+                    permanentStock[draftItem.key] = { ...draftItem, updatedAt: Date.now() };
+                }
+            });
+
+            sessionDraft = {};
+            savePermanentStock();
+            syncCurrentCardControls();
+            showToast(`${addedCount} carte(s) enregistrée(s) dans le stock !`, "success");
+        }
+
+        // -------------------- MODALE 4 : SÉRIES COMMENCÉES --------------------
+        function openSeriesModal() {
+            pushMobileBackState();
+            const modal = document.getElementById('series-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            renderSeriesModal();
+        }
+
+        function closeSeriesModal() {
+            const modal = document.getElementById('series-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function renderSeriesModal() {
+            const container = document.getElementById('series-list-container');
+            const items = Object.values(permanentStock);
+            const grouped = {};
+
+            items.forEach(item => {
+                if (!grouped[item.setId]) {
+                    const details = getSetDetails(item.setId);
+                    grouped[item.setId] = {
+                        setId: item.setId,
+                        setName: item.setName || details.name,
+                        totalInSet: item.total || details.total || 191,
+                        totalUnits: 0,
+                        uniqueNumbers: new Set(),
+                        totalValue: 0
+                    };
+                }
+                grouped[item.setId].totalUnits += item.qty;
+                grouped[item.setId].uniqueNumbers.add(item.number);
+                if (typeof item.price === 'number' && item.price > 0) {
+                    grouped[item.setId].totalValue += item.price * item.qty;
+                }
+            });
+
+            const seriesList = Object.values(grouped).sort((a, b) => b.totalUnits - a.totalUnits);
+            document.getElementById('series-summary-text').textContent = `${seriesList.length} série(s) commencée(s)`;
+
+            if (seriesList.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 px-4 border border-dashed border-slate-800 rounded-2xl">
+                        <i class="fa-solid fa-layer-group text-3xl text-slate-600 mb-2"></i>
+                        <p class="text-xs text-slate-400">Tu n'as encore aucune série enregistrée.<br>Clique sur la Pokéball pour commencer !</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = seriesList.map(s => {
+                const uniqueCount = s.uniqueNumbers.size;
+                const pct = Math.min(100, Math.round((uniqueCount / Math.max(1, s.totalInSet)) * 100));
+                return `
+                    <div onclick="jumpToSeriesFromModal('${s.setId}')" class="bg-slate-900/95 hover:bg-slate-800/90 border border-slate-800 rounded-2xl p-3.5 cursor-pointer transition active:scale-[0.98] space-y-2.5">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-blue-950 text-blue-300 border border-blue-800/60">${s.setId.toUpperCase()}</span>
+                                <h4 class="text-sm font-extrabold text-white truncate mt-1">${s.setName}</h4>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <span class="text-xs font-black text-emerald-400">${s.totalUnits} ex.</span>
+                                ${s.totalValue > 0 ? `<p class="text-[11px] font-bold text-amber-400">${formatEuro(s.totalValue)}</p>` : ''}
+                            </div>
+                        </div>
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-[11px] text-slate-400">
+                                <span>${uniqueCount} / ${s.totalInSet} cartes uniques</span>
+                                <span class="font-bold text-slate-300">${pct}%</span>
+                            </div>
+                            <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+                                <div class="h-full bg-gradient-to-r from-blue-500 to-emerald-400 rounded-full" style="width: ${pct}%"></div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function jumpToSeriesFromModal(setId) {
+            closeSeriesModal();
+            currentSetId = setId;
+            localStorage.setItem(LAST_SET_KEY, currentSetId);
+            const selectEl = document.getElementById('collection-select');
+            if (selectEl) selectEl.value = setId;
+            currentCardNumber = 1;
+            document.getElementById('card-number-input').value = 1;
+            enterSortingScreen();
+        }
+
+        // -------------------- MODALE 5 : CLASSEUR VISUEL DES CARTES EN STOCK --------------------
+        function openVisualGalleryModal() {
+            pushMobileBackState();
+            galleryModalTab = homeCardsStatMode;
+            const modal = document.getElementById('visual-gallery-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setGalleryTab(galleryModalTab);
+        }
+
+        function closeVisualGalleryModal() {
+            const modal = document.getElementById('visual-gallery-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function setGalleryTab(tab) {
+            galleryModalTab = tab;
+            const tabs = {
+                total: { el: document.getElementById('gal-tab-total'), active: "py-1.5 px-1.5 rounded-lg text-[10.5px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition" },
+                collection: { el: document.getElementById('gal-tab-collection'), active: "py-1.5 px-1.5 rounded-lg text-[10.5px] font-extrabold bg-blue-500/20 text-blue-300 border border-blue-500/40 transition" },
+                trade: { el: document.getElementById('gal-tab-trade'), active: "py-1.5 px-1.5 rounded-lg text-[10.5px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40 transition" }
+            };
+            const inactive = "py-1.5 px-1.5 rounded-lg text-[10.5px] font-extrabold text-slate-400 hover:text-white transition";
+
+            Object.entries(tabs).forEach(([key, obj]) => {
+                if (obj.el) obj.el.className = key === tab ? obj.active : inactive;
+            });
+            renderVisualGallery();
+        }
+
+        function renderVisualGallery() {
+            const grid = document.getElementById('visual-gallery-grid');
+            const sortMode = document.getElementById('gallery-sort-select').value;
+            const rawItems = Object.values(permanentStock);
+            const titleEl = document.getElementById('gallery-modal-title');
+            const summaryEl = document.getElementById('gallery-summary-text');
+
+            let items = [];
+            if (galleryModalTab === 'collection') {
+                titleEl.textContent = "Classeur Collection";
+                items = rawItems.filter(i => i.qty >= 1).map(i => ({ ...i, displayQty: 1 }));
+                summaryEl.textContent = `${items.length} carte(s) unique(s) en collection`;
+            } else if (galleryModalTab === 'trade') {
+                titleEl.textContent = "Dispo Vente / Échange";
+                items = rawItems.filter(i => i.qty >= 2).map(i => ({ ...i, displayQty: i.qty - 1 }));
+                const totalDispo = items.reduce((acc, i) => acc + i.displayQty, 0);
+                summaryEl.textContent = `${totalDispo} doublon(s) dispo (${items.length} réf.)`;
+            } else {
+                titleEl.textContent = "Classeur Cartes Totales";
+                items = rawItems.map(i => ({ ...i, displayQty: i.qty }));
+                const totalUnits = items.reduce((acc, i) => acc + i.displayQty, 0);
+                summaryEl.textContent = `${totalUnits} exemplaire(s) • ${items.length} carte(s)`;
+            }
+
+            if (items.length === 0) {
+                const emptyText = galleryModalTab === 'trade'
+                    ? "Aucun doublon disponible à la vente ou à l'échange (il faut au moins ×2 d'une carte)."
+                    : "Ton classeur est encore vide.<br>Clique sur la Pokéball pour enregistrer tes cartes !";
+                grid.innerHTML = `
+                    <div class="col-span-3 text-center py-12 px-4 border border-dashed border-slate-800 rounded-2xl">
+                        <i class="fa-solid fa-table-cells text-3xl text-slate-600 mb-2"></i>
+                        <p class="text-xs text-slate-400">${emptyText}</p>
+                    </div>`;
+                return;
+            }
+
+            if (sortMode === 'price-desc') {
+                items.sort((a, b) => (b.price || 0) - (a.price || 0));
+            } else if (sortMode === 'qty-desc') {
+                items.sort((a, b) => b.displayQty - a.displayQty);
+            } else {
+                items.sort((a, b) => a.setId.localeCompare(b.setId) || a.numberInt - b.numberInt);
+            }
+
+            const badgeColor = galleryModalTab === 'collection'
+                ? 'bg-blue-600'
+                : (galleryModalTab === 'trade' ? 'bg-amber-600' : 'bg-emerald-600');
+
+            grid.innerHTML = items.map(item => `
+                <div onclick="openGalleryCardDetail('${item.key}')" class="bg-slate-900 border border-slate-800 hover:border-slate-600 rounded-xl p-1.5 flex flex-col cursor-pointer transition active:scale-95 relative group">
+                    <div class="relative w-full aspect-[2.5/3.5] bg-slate-950 rounded-lg overflow-hidden flex items-center justify-center">
+                        ${item.image
+                            ? `<img src="${item.image}" alt="${item.name}" loading="lazy" class="w-full h-full object-contain">`
+                            : `<i class="fa-regular fa-image text-slate-700 text-xl"></i>`
+                        }
+                        <span class="absolute top-1 right-1 ${badgeColor} text-white text-[10px] font-black px-1.5 py-0.2 rounded-md shadow">×${item.displayQty}</span>
+                        ${item.price > 0
+                            ? `<span class="absolute bottom-1 left-1 bg-black/80 text-amber-300 text-[9px] font-extrabold px-1.5 py-0.2 rounded">${formatEuro(item.price)}</span>`
+                            : ''
+                        }
+                    </div>
+                    <p class="text-[10px] font-bold text-white truncate mt-1.5">${item.name}</p>
+                    <p class="text-[9px] text-slate-400 truncate">${item.setId.toUpperCase()} #${item.number}</p>
+                </div>
+            `).join('');
+        }
+
+        function openGalleryCardDetail(itemKey) {
+            const item = permanentStock[itemKey];
+            if (!item) return;
+            if (item.image) {
+                pushMobileBackState();
+                document.getElementById('zoom-image').src = item.image;
+                const priceTxt = item.price > 0 ? ` • Cote : ${formatEuro(item.price)}` : '';
+                document.getElementById('zoom-caption').textContent = `${item.name} (#${item.number}/${item.total}) • ${item.variant} ${item.condition} • ×${item.qty}${priceTxt}`;
+                const modal = document.getElementById('zoom-modal');
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            } else {
+                closeVisualGalleryModal();
+                currentSetId = item.setId;
+                currentCardNumber = item.numberInt;
+                document.getElementById('collection-select').value = item.setId;
+                document.getElementById('card-number-input').value = item.numberInt;
+                enterSortingScreen();
+            }
+        }
+
+        // -------------------- MODALE 6 : PÉPITES & ESTIMATION DE VALEUR --------------------
+        function openValueBreakdownModal() {
+            pushMobileBackState();
+            valueModalTab = homeValueStatMode;
+            const modal = document.getElementById('value-breakdown-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setValueModalTab(valueModalTab);
+        }
+
+        function closeValueBreakdownModal() {
+            const modal = document.getElementById('value-breakdown-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function setValueModalTab(tab) {
+            valueModalTab = tab;
+            const tabs = {
+                total: { el: document.getElementById('val-tab-total'), active: "py-1.5 px-1.5 rounded-lg text-[10.5px] font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40 transition" },
+                collection: { el: document.getElementById('val-tab-collection'), active: "py-1.5 px-1.5 rounded-lg text-[10.5px] font-extrabold bg-blue-500/20 text-blue-300 border border-blue-500/40 transition" },
+                trade: { el: document.getElementById('val-tab-trade'), active: "py-1.5 px-1.5 rounded-lg text-[10.5px] font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition" }
+            };
+            const inactive = "py-1.5 px-1.5 rounded-lg text-[10.5px] font-extrabold text-slate-400 hover:text-white transition";
+
+            Object.entries(tabs).forEach(([key, obj]) => {
+                if (obj.el) obj.el.className = key === tab ? obj.active : inactive;
+            });
+            renderValueBreakdown();
+        }
+
+        function renderValueBreakdown() {
+            const listEl = document.getElementById('value-breakdown-list');
+            const rawItems = Object.values(permanentStock);
+            const { totalValue, collectionValue, tradeValue } = computePortfolioValues();
+
+            const titleEl = document.getElementById('value-modal-title');
+            const totalEl = document.getElementById('value-modal-total');
+
+            let displayItems = [];
+            if (valueModalTab === 'collection') {
+                titleEl.textContent = "Valeur Collection";
+                totalEl.textContent = `Cote collection (1 ex./carte) : ${collectionValue > 0 ? formatEuro(collectionValue) : '— €'}`;
+                totalEl.className = "text-[11px] text-blue-400 font-bold truncate";
+                displayItems = rawItems.map(i => ({ ...i, effectiveQty: 1 }));
+            } else if (valueModalTab === 'trade') {
+                titleEl.textContent = "Valeur Vente / Échange";
+                totalEl.textContent = `Cote doublons dispo : ${tradeValue > 0 ? formatEuro(tradeValue) : '— €'}`;
+                totalEl.className = "text-[11px] text-emerald-400 font-bold truncate";
+                displayItems = rawItems.filter(i => i.qty >= 2).map(i => ({ ...i, effectiveQty: i.qty - 1 }));
+            } else {
+                titleEl.textContent = "Valeur Totale & Pépites";
+                totalEl.textContent = `Cote totale cumulée : ${totalValue > 0 ? formatEuro(totalValue) : '— €'}`;
+                totalEl.className = "text-[11px] text-amber-400 font-bold truncate";
+                displayItems = rawItems.map(i => ({ ...i, effectiveQty: i.qty }));
+            }
+
+            if (displayItems.length === 0) {
+                const msg = valueModalTab === 'trade'
+                    ? "Aucun doublon disponible à la vente ou à l'échange (il faut au moins ×2 d'une carte)."
+                    : "Aucune carte en stock pour calculer une estimation.";
+                listEl.innerHTML = `
+                    <div class="text-center py-12 px-4 border border-dashed border-slate-800 rounded-2xl">
+                        <i class="fa-solid fa-gem text-3xl text-slate-600 mb-2"></i>
+                        <p class="text-xs text-slate-400">${msg}</p>
+                    </div>`;
+                return;
+            }
+
+            const sorted = [...displayItems].sort((a, b) => ((b.price || 0) * b.effectiveQty) - ((a.price || 0) * a.effectiveQty));
+
+            listEl.innerHTML = sorted.map((item, idx) => {
+                const unitPrice = item.price || 0;
+                const lineTotal = unitPrice * item.effectiveQty;
+                const rankBadge = idx === 0 && unitPrice > 0
+                    ? `<span class="text-[10px] font-black px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">#1 Pépite</span>`
+                    : `<span class="text-[10px] font-bold text-slate-500">#${idx + 1}</span>`;
+
+                const qtyLabel = valueModalTab === 'trade'
+                    ? `${item.effectiveQty} dispo`
+                    : `×${item.effectiveQty}`;
+
+                return `
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-2.5 flex items-center gap-3">
+                        <img src="${item.image || ''}" onerror="this.style.display='none'" class="w-10 h-14 object-contain rounded-lg bg-slate-950 shrink-0">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                ${rankBadge}
+                                <span class="text-[10px] font-mono text-slate-400">${item.setId.toUpperCase()} #${item.number}</span>
+                            </div>
+                            <p class="text-xs font-extrabold text-white truncate mt-0.5">${item.name}</p>
+                            <p class="text-[10px] text-slate-400 mt-0.5">${item.variant} • ${item.condition} • ${qtyLabel}</p>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <p class="text-xs font-black ${lineTotal > 0 ? 'text-amber-400' : 'text-slate-500'}">${lineTotal > 0 ? formatEuro(lineTotal) : '— €'}</p>
+                            ${item.effectiveQty > 1 && unitPrice > 0 ? `<p class="text-[10px] text-slate-400">${formatEuro(unitPrice)} / u</p>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // -------------------- MODALE 1 : GESTION DE LA LISTE (2 SOUS-SÉLECTIONS) --------------------
+        function setStockListTab(tab) {
+            stockListTab = tab;
+            const btnCol = document.getElementById('stock-tab-collection');
+            const btnTrade = document.getElementById('stock-tab-trade');
+            if (tab === 'collection') {
+                btnCol.className = "py-2 px-2 rounded-lg text-[11px] font-extrabold bg-blue-600 text-white shadow transition flex items-center justify-center gap-1.5";
+                btnTrade.className = "py-2 px-2 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5";
+            } else {
+                btnTrade.className = "py-2 px-2 rounded-lg text-[11px] font-extrabold bg-emerald-600 text-white shadow transition flex items-center justify-center gap-1.5";
+                btnCol.className = "py-2 px-2 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white transition flex items-center justify-center gap-1.5";
+            }
+            renderStockList();
+        }
+
+        function openListModal() {
+            pushMobileBackState();
+            const modal = document.getElementById('list-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            populateStockFilterSets();
+            renderStockList();
+        }
+
+        function closeListModal() {
+            const modal = document.getElementById('list-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function populateStockFilterSets() {
+            const select = document.getElementById('stock-filter-set');
+            const setsInStock = new Map();
+            Object.values(permanentStock).forEach(item => {
+                setsInStock.set(item.setId, item.setName);
+            });
+            select.innerHTML = `<option value="ALL">Toutes collections (${setsInStock.size})</option>`;
+            setsInStock.forEach((name, id) => {
+                select.innerHTML += `<option value="${id}">${name}</option>`;
+            });
+        }
+
+        function renderStockList() {
+            const container = document.getElementById('stock-list-container');
+            const search = (document.getElementById('stock-search-input').value || '').toLowerCase().trim();
+            const setFilter = document.getElementById('stock-filter-set').value;
+
+            const allItems = Object.values(permanentStock);
+            const totalCollectionUnits = allItems.reduce((acc, i) => acc + i.qty, 0);
+            const tradeableItems = allItems.filter(i => i.qty >= 2);
+            const totalTradeUnits = tradeableItems.reduce((acc, i) => acc + (i.qty - 1), 0);
+
+            document.getElementById('stock-tab-count-col').textContent = totalCollectionUnits;
+            document.getElementById('stock-tab-count-trade').textContent = totalTradeUnits;
+
+            if (stockListTab === 'collection') {
+                document.getElementById('list-summary-text').textContent = `${totalCollectionUnits} exemplaire(s) • ${allItems.length} carte(s) en collection`;
+            } else {
+                document.getElementById('list-summary-text').textContent = `${totalTradeUnits} doublon(s) dispo • ${tradeableItems.length} référence(s) à vendre/échanger`;
+            }
+
+            let items = stockListTab === 'trade' ? tradeableItems : allItems;
+
+            items = items.filter(item => {
+                if (setFilter !== 'ALL' && item.setId !== setFilter) return false;
+                if (search) {
+                    const hay = `${item.name} ${item.number} ${item.setName} ${item.variant}`.toLowerCase();
+                    if (!hay.includes(search)) return false;
+                }
+                return true;
+            });
+
+            items.sort((a, b) => a.setId.localeCompare(b.setId) || a.numberInt - b.numberInt);
+
+            if (items.length === 0) {
+                const emptyMsg = stockListTab === 'trade'
+                    ? `Aucun doublon disponible à la vente ou à l'échange.<br>Les cartes avec <strong class="text-slate-300">×2 ou plus</strong> apparaîtront ici automatiquement !`
+                    : `Aucune carte enregistrée dans ta collection.<br>Saisis tes cartes et appuie sur « Ajout » !`;
+                container.innerHTML = `
+                    <div class="text-center py-12 px-4 border border-dashed border-slate-800 rounded-2xl">
+                        <i class="fa-solid ${stockListTab === 'trade' ? 'fa-tags' : 'fa-box-open'} text-3xl text-slate-600 mb-2"></i>
+                        <p class="text-xs text-slate-400 leading-relaxed">${emptyMsg}</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = items.map(item => {
+                const dispoCount = Math.max(0, item.qty - 1);
+                const subBadge = stockListTab === 'trade'
+                    ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 font-extrabold">${dispoCount} dispo vente/échange</span>`
+                    : (dispoCount > 0
+                        ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800/50 font-bold">+${dispoCount} double</span>`
+                        : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-blue-950/80 text-blue-300 border border-blue-800/50 font-semibold">Collection</span>`);
+
+                return `
+                <div class="bg-slate-900 border border-slate-800 rounded-2xl p-2.5 flex items-center gap-2.5">
+                    <img src="${item.image || ''}" onerror="this.style.display='none'" onclick="jumpToCardFromList('${item.setId}', ${item.numberInt})" class="w-11 h-15 object-contain rounded-lg bg-slate-950 cursor-pointer shrink-0">
+                    <div class="flex-1 min-w-0 cursor-pointer" onclick="jumpToCardFromList('${item.setId}', ${item.numberInt})">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[10px] font-mono font-bold text-slate-400">${item.setId.toUpperCase()} #${item.number}</span>
+                            <span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-300">${item.variant}</span>
+                            <span class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-950 text-emerald-400 font-bold">${item.condition}</span>
+                        </div>
+                        <p class="text-xs font-extrabold text-white truncate mt-0.5">${item.name}</p>
+                        <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                            <p class="text-[10px] text-slate-500 truncate">${item.setName}</p>
+                            ${subBadge}
+                            ${item.price > 0 ? `<span class="text-[10px] font-extrabold text-amber-400">• ${formatEuro(item.price)}</span>` : ''}
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="updateItemQtyFromList('${item.key}', -1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs flex items-center justify-center">
+                            <i class="fa-solid fa-minus"></i>
+                        </button>
+                        <span class="w-6 text-center text-xs font-black ${stockListTab === 'trade' ? 'text-emerald-400' : 'text-blue-400'}">${stockListTab === 'trade' ? dispoCount : item.qty}</span>
+                        <button type="button" onclick="updateItemQtyFromList('${item.key}', 1)" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs flex items-center justify-center">
+                            <i class="fa-solid fa-plus"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            }).join('');
+        }
+
+        function updateItemQtyFromList(key, delta) {
+            if (!permanentStock[key]) return;
+            permanentStock[key].qty += delta;
+            if (permanentStock[key].qty <= 0) {
+                delete permanentStock[key];
+            }
+            savePermanentStock();
+            syncCurrentCardControls();
+            renderStockList();
+        }
+
+        function jumpToCardFromList(setId, numberInt) {
+            closeListModal();
+            currentSetId = setId;
+            currentCardNumber = numberInt;
+            document.getElementById('collection-select').value = setId;
+            document.getElementById('card-number-input').value = numberInt;
+            enterSortingScreen();
+        }
+
+        function confirmResetStock() {
+            const items = Object.values(permanentStock);
+            const desc1El = document.getElementById('reset-step1-desc');
+            const countEl = document.getElementById('reset-step1-count');
+            const desc2El = document.getElementById('reset-step2-desc');
+
+            if (stockListTab === 'trade') {
+                const tradeItems = items.filter(i => (i.qty || 0) >= 2);
+                if (tradeItems.length === 0) {
+                    showToast("Aucun doublon dispo vente/échange à supprimer", "info");
+                    return;
+                }
+                const totalDuplicates = tradeItems.reduce((acc, i) => acc + (i.qty - 1), 0);
+                if (desc1El) {
+                    desc1El.textContent = "Tous tes doublons disponibles à la vente / à l'échange vont être supprimés (1 exemplaire sera conservé dans ta collection).";
+                }
+                if (countEl) {
+                    countEl.textContent = `${totalDuplicates} doublon(s) dispo sur ${tradeItems.length} carte(s) seront effacés`;
+                }
+                if (desc2El) {
+                    desc2El.textContent = "Cette action est irréversible : tes doublons vente/échange seront supprimés mais ta collection restera intacte.";
+                }
+            } else {
+                if (items.length === 0) {
+                    showToast("Ta collection est déjà vide", "info");
+                    return;
+                }
+                const totalUnits = items.reduce((acc, i) => acc + (i.qty || 0), 0);
+                if (desc1El) {
+                    desc1El.textContent = "L'intégralité de ta collection va être supprimée définitivement.";
+                }
+                if (countEl) {
+                    countEl.textContent = `${totalUnits} exemplaire(s) (${items.length} référence(s)) seront effacés`;
+                }
+                if (desc2El) {
+                    desc2El.textContent = "Cette action est irréversible : tout ton stock local et synchronisé sera remis à zéro.";
+                }
+            }
+
+            const step1 = document.getElementById('reset-step1-modal');
+            step1.classList.remove('hidden');
+            step1.classList.add('flex');
+        }
+
+        function proceedToResetStep2() {
+            const step1 = document.getElementById('reset-step1-modal');
+            step1.classList.add('hidden');
+            step1.classList.remove('flex');
+
+            const step2 = document.getElementById('reset-step2-modal');
+            step2.classList.remove('hidden');
+            step2.classList.add('flex');
+        }
+
+        function closeResetModals() {
+            const step1 = document.getElementById('reset-step1-modal');
+            const step2 = document.getElementById('reset-step2-modal');
+            if (step1) {
+                step1.classList.add('hidden');
+                step1.classList.remove('flex');
+            }
+            if (step2) {
+                step2.classList.add('hidden');
+                step2.classList.remove('flex');
+            }
+        }
+
+        function executeFullCollectionReset() {
+            closeResetModals();
+
+            if (stockListTab === 'trade') {
+                Object.keys(permanentStock).forEach(key => {
+                    if (permanentStock[key] && permanentStock[key].qty > 1) {
+                        permanentStock[key].qty = 1;
+                        permanentStock[key].updatedAt = Date.now();
+                    }
+                });
+                savePermanentStock();
+                syncCurrentCardControls();
+                renderStockList();
+                showToast("Doublons vente/échange supprimés (collection conservée)", "info");
+            } else {
+                permanentStock = {};
+                savePermanentStock();
+                syncCurrentCardControls();
+                renderStockList();
+                showToast("L'intégralité de la collection a été supprimée", "info");
+            }
+        }
+
+        function executeFullCollectionReset() {
+            closeResetModals();
+            permanentStock = {};
+            savePermanentStock();
+            syncCurrentCardControls();
+            renderStockList();
+            showToast("L'intégralité de la collection a été supprimée", "info");
+        }
+
+        // -------------------- MODALE 2 : EXPORT EXCEL & PARTAGE --------------------
+        function openShareModal() {
+            pushMobileBackState();
+            const items = Object.values(permanentStock);
+            const totalUnits = items.reduce((acc, i) => acc + i.qty, 0);
+            const totalTrade = items.filter(i => i.qty >= 2).reduce((acc, i) => acc + (i.qty - 1), 0);
+            document.getElementById('share-stats-label').textContent = `${totalUnits} exemplaire(s) • ${totalTrade} doublon(s) dispo`;
+            const modal = document.getElementById('share-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeShareModal() {
+            const modal = document.getElementById('share-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function getSortedInventoryArray() {
+            const base = stockListTab === 'trade'
+                ? Object.values(permanentStock).filter(i => i.qty >= 2).map(i => ({ ...i, qty: i.qty - 1 }))
+                : Object.values(permanentStock);
+            return base.sort((a, b) => a.setId.localeCompare(b.setId) || a.numberInt - b.numberInt);
+        }
+
+        async function exportToExcelFile() {
+            const items = getSortedInventoryArray();
+            if (items.length === 0) {
+                showToast("Ton stock est vide ! Ajoute d'abord des cartes.", "error");
+                return;
+            }
+            if (typeof ExcelJS === 'undefined') {
+                showToast("Module Excel en cours de chargement, réessaie dans 2s.", "error");
+                return;
+            }
+
+            const workbook = new ExcelJS.Workbook();
+            workbook.creator = 'PokéStock by ZE_Capman';
+            workbook.created = new Date();
+
+            const sheetTitle = stockListTab === 'trade' ? 'Dispo Vente-Echange' : 'Mon Stock Pokemon';
+            const sheet = workbook.addWorksheet(sheetTitle, {
+                views: [{ state: 'frozen', ySplit: 1 }]
+            });
+
+            const rows = items.map(item => [
+                item.setName,
+                item.setId.toUpperCase(),
+                `${item.number}/${item.total}`,
+                item.name,
+                item.rarity,
+                item.variant,
+                item.condition,
+                item.qty,
+                typeof item.price === 'number' && item.price > 0 ? item.price : null
+            ]);
+
+            sheet.addTable({
+                name: 'TableauStockPokemon',
+                ref: 'A1',
+                headerRow: true,
+                totalsRow: true,
+                style: {
+                    theme: 'TableStyleMedium2',
+                    showRowStripes: true,
+                    showFirstColumn: false,
+                    showLastColumn: false
+                },
+                columns: [
+                    { name: 'Collection', totalsRowLabel: 'TOTAL', filterButton: true },
+                    { name: 'Code Série', filterButton: true },
+                    { name: 'Numéro', filterButton: true },
+                    { name: 'Nom du Pokémon', filterButton: true },
+                    { name: 'Rareté', filterButton: true },
+                    { name: 'Version', filterButton: true },
+                    { name: 'État', filterButton: true },
+                    { name: stockListTab === 'trade' ? 'Dispo Vente/Échange' : 'Quantité', totalsRowFunction: 'sum', filterButton: true },
+                    { name: 'Cote Unitaire (€)', totalsRowFunction: 'average', filterButton: true }
+                ],
+                rows: rows
+            });
+
+            const colWidths = [30, 14, 13, 28, 22, 14, 10, 18, 18];
+            sheet.columns.forEach((col, index) => {
+                col.width = colWidths[index] || 15;
+                if ([1, 2, 5, 6, 7].includes(index)) {
+                    col.alignment = { horizontal: 'center', vertical: 'middle' };
+                } else if (index === 8) {
+                    col.alignment = { horizontal: 'right', vertical: 'middle' };
+                    col.numFmt = '#,##0.00 "€"';
+                } else {
+                    col.alignment = { horizontal: 'left', vertical: 'middle' };
+                }
+            });
+
+            const headerRow = sheet.getRow(1);
+            headerRow.height = 26;
+            headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 11 };
+
+            const buffer = await workbook.xlsx.writeBuffer();
+            const blob = new Blob([buffer], {
+                type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+            });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateStr = new Date().toISOString().slice(0, 10);
+            const prefix = stockListTab === 'trade' ? 'PokeStock_Vente_Echange' : 'PokeStock_Collection';
+            a.href = url;
+            a.download = `${prefix}_${dateStr}.xlsx`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            closeShareModal();
+            showToast("Fichier Excel téléchargé !", "success");
+        }
+
+        function buildFormattedShareText() {
+            const items = getSortedInventoryArray();
+            if (items.length === 0) return "";
+            const totalUnits = items.reduce((acc, i) => acc + i.qty, 0);
+            const headerLabel = stockListTab === 'trade'
+                ? `🏷️ CARTES DISPO VENTE / ÉCHANGE (${totalUnits} cartes) :`
+                : `📦 MA COLLECTION POKÉMON (${totalUnits} cartes) :`;
+            let lines = [headerLabel, ""];
+            let currentGroup = "";
+
+            items.forEach(item => {
+                if (item.setName !== currentGroup) {
+                    currentGroup = item.setName;
+                    lines.push(`🔹 ${currentGroup.toUpperCase()}`);
+                }
+                const pricePart = typeof item.price === 'number' && item.price > 0 ? ` — ${formatEuro(item.price)}` : '';
+                lines.push(`  • ${item.qty}x ${item.name} (#${item.number}/${item.total}) [${item.variant} - ${item.condition}]${pricePart}`);
+            });
+
+            return lines.join("\n");
+        }
+
+        async function shareNativeOrCopyText() {
+            const text = buildFormattedShareText();
+            if (!text) {
+                showToast("Ton stock est vide !", "error");
+                return;
+            }
+            if (navigator.share) {
+                try {
+                    await navigator.share({ title: 'Mes cartes Pokémon à vendre', text: text });
+                    closeShareModal();
+                    return;
+                } catch (err) {}
+            }
+            copyTextToClipboard();
+        }
+
+        function copyTextToClipboard() {
+            const text = buildFormattedShareText();
+            if (!text) {
+                showToast("Ton stock est vide !", "error");
+                return;
+            }
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                closeShareModal();
+                showToast("Listing copié dans le presse-papiers !", "success");
+            } catch (e) {
+                showToast("Impossible de copier automatiquement", "error");
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // -------------------- ZOOM & UTILITAIRES UI --------------------
+        function openZoomModal() {
+            if (!currentCardMeta || !currentCardMeta.image) return;
+            pushMobileBackState();
+            document.getElementById('zoom-image').src = currentCardMeta.image;
+            const priceTxt = currentCardMeta.price > 0 ? ` • Cote : ${formatEuro(currentCardMeta.price)}` : '';
+            document.getElementById('zoom-caption').textContent = `${currentCardMeta.name} (#${currentCardMeta.number}/${currentCardMeta.total})${priceTxt}`;
+            const modal = document.getElementById('zoom-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeZoomModal() {
+            const modal = document.getElementById('zoom-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openConfirmDialog(title, message, iconClass, iconBgClass, yesBtnClass, onYes) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            const iconWrap = document.getElementById('confirm-icon-wrapper');
+            const iconEl = document.getElementById('confirm-icon');
+            const yesBtn = document.getElementById('confirm-yes-btn');
+
+            if (iconWrap && iconClass) {
+                iconWrap.className = `w-12 h-12 rounded-full ${iconBgClass || 'bg-red-500/20 text-red-400'} mx-auto flex items-center justify-center text-xl`;
+                iconEl.className = `fa-solid ${iconClass}`;
+            }
+            if (yesBtn) {
+                yesBtn.className = `py-2.5 rounded-xl ${yesBtnClass || 'bg-red-600 text-white'} text-xs font-bold`;
+            }
+
+            confirmCallback = onYes;
+            const dialog = document.getElementById('confirm-dialog');
+            dialog.classList.remove('hidden');
+            dialog.classList.add('flex');
+        }
+
+        function closeConfirmDialog() {
+            const dialog = document.getElementById('confirm-dialog');
+            dialog.classList.add('hidden');
+            dialog.classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        document.getElementById('confirm-yes-btn').addEventListener('click', () => {
+            if (confirmCallback) confirmCallback();
+            closeConfirmDialog();
+        });
+
+        let toastTimer = null;
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            document.getElementById('toast-msg').textContent = msg;
+
+            if (type === 'error') {
+                icon.className = "fa-solid fa-circle-xmark text-red-400";
+            } else if (type === 'info') {
+                icon.className = "fa-solid fa-circle-info text-blue-400";
+            } else {
+                icon.className = "fa-solid fa-circle-check text-emerald-400";
+            }
+
+            toast.classList.remove('opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2400);
+        }
+
+        // -------------------- MODALES AMIS & RADAR D'ÉCHANGE --------------------
+        let activeFriendCode = null;
+        let radarMode = 'mine';
+
+        function openFriendsModal() {
+            pushMobileBackState();
+            const modal = document.getElementById('friends-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            if (typeof renderFriendsList === 'function') renderFriendsList();
+        }
+
+        function closeFriendsModal() {
+            const modal = document.getElementById('friends-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function openFriendGalleryModal(friendCode) {
+            activeFriendCode = friendCode;
+            pushMobileBackState();
+            const modal = document.getElementById('friend-gallery-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            renderFriendGallery();
+        }
+
+        function closeFriendGalleryModal() {
+            const modal = document.getElementById('friend-gallery-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            activeFriendCode = null;
+        }
+
+        function openZoomFromCardUrl(imageUrl, captionText) {
+            if (!imageUrl) return;
+            pushMobileBackState();
+            document.getElementById('zoom-image').src = imageUrl;
+            document.getElementById('zoom-caption').textContent = captionText;
+            const modal = document.getElementById('zoom-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function openZoomFromDataset(el) {
+            openZoomFromCardUrl(el.dataset.img, el.dataset.caption);
+        }
+
+        function renderFriendGallery() {
+            const grid = document.getElementById('friend-gallery-grid');
+            const friendData = (window.friendsLiveCache || {})[activeFriendCode];
+            if (!friendData) {
+                grid.innerHTML = `<div class="col-span-3 text-center py-12 text-xs text-slate-400">Chargement du classeur...</div>`;
+                return;
+            }
+
+            document.getElementById('friend-gallery-title').textContent = `Classeur de ${friendData.pseudo || activeFriendCode}`;
+            let items = Object.values(friendData.stock || {});
+            const totalUnits = items.reduce((acc, i) => acc + (i.qty || 0), 0);
+            const totalVal = items.reduce((acc, i) => acc + ((i.price || 0) * (i.qty || 0)), 0);
+            document.getElementById('friend-gallery-subtitle').textContent = `${totalUnits} carte(s) • ${totalVal > 0 ? formatEuro(totalVal) : '— €'}`;
+
+            if (items.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-3 text-center py-12 px-4 border border-dashed border-slate-800 rounded-2xl">
+                        <i class="fa-solid fa-box-open text-3xl text-slate-600 mb-2"></i>
+                        <p class="text-xs text-slate-400">Cet ami n'a pas encore enregistré de cartes dans son stock.</p>
+                    </div>`;
+                return;
+            }
+
+            const sortMode = document.getElementById('friend-gallery-sort').value;
+            if (sortMode === 'price-desc') {
+                items.sort((a, b) => (b.price || 0) - (a.price || 0));
+            } else if (sortMode === 'qty-desc') {
+                items.sort((a, b) => (b.qty || 0) - (a.qty || 0));
+            } else {
+                items.sort((a, b) => (a.setId || '').localeCompare(b.setId || '') || (a.numberInt || 0) - (b.numberInt || 0));
+            }
+
+            grid.innerHTML = items.map(item => {
+                const captionText = `${item.name} (#${item.number}/${item.total}) • ${item.variant} ${item.condition} • ×${item.qty}${item.price > 0 ? ' • ' + formatEuro(item.price) : ''}`;
+                const safeCaption = captionText.replace(/"/g, '&quot;');
+                const safeImg = (item.image || '').replace(/"/g, '&quot;');
+                return `
+                    <div data-img="${safeImg}" data-caption="${safeCaption}" onclick="openZoomFromDataset(this)" class="bg-slate-900 border border-slate-800 hover:border-indigo-500/50 rounded-xl p-1.5 flex flex-col cursor-pointer transition active:scale-95 relative">
+                        <div class="relative w-full aspect-[2.5/3.5] bg-slate-950 rounded-lg overflow-hidden flex items-center justify-center">
+                            ${item.image
+                                ? `<img src="${item.image}" alt="${item.name}" loading="lazy" class="w-full h-full object-contain">`
+                                : `<i class="fa-regular fa-image text-slate-700 text-xl"></i>`
+                            }
+                            <span class="absolute top-1 right-1 bg-indigo-600 text-white text-[10px] font-black px-1.5 py-0.2 rounded-md shadow">×${item.qty}</span>
+                            ${item.price > 0
+                                ? `<span class="absolute bottom-1 left-1 bg-black/80 text-amber-300 text-[9px] font-extrabold px-1.5 py-0.2 rounded">${formatEuro(item.price)}</span>`
+                                : ''
+                            }
+                        </div>
+                        <p class="text-[10px] font-bold text-white truncate mt-1.5">${item.name}</p>
+                        <p class="text-[9px] text-slate-400 truncate">${(item.setId || '').toUpperCase()} #${item.number}</p>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function buildCardSignature(item) {
+            return `${(item.setId || '').toLowerCase()}_${String(item.number || '')}_${item.variant || 'Normal'}`;
+        }
+
+        function computeExchangeMatches(friendFilter = 'ALL') {
+            const friendsCodes = (window.savedFriendCodes || []).filter(c => friendFilter === 'ALL' || c === friendFilter);
+            const liveCache = window.friendsLiveCache || {};
+
+            const myOwnedSignatures = new Set();
+            const myDuplicatesMap = new Map();
+
+            Object.values(permanentStock).forEach(item => {
+                if (!item || (item.qty || 0) <= 0) return;
+                const sig = buildCardSignature(item);
+                myOwnedSignatures.add(sig);
+                if (item.qty >= 2) {
+                    if (!myDuplicatesMap.has(sig)) {
+                        myDuplicatesMap.set(sig, { ...item, totalQty: 0, interestedFriends: [] });
+                    }
+                    myDuplicatesMap.get(sig).totalQty += item.qty;
+                }
+            });
+
+            const theirDuplicatesMap = new Map();
+
+            friendsCodes.forEach(code => {
+                const fData = liveCache[code];
+                if (!fData) return;
+                const fName = fData.pseudo || code;
+                const fStock = Object.values(fData.stock || {}).filter(item => item && (item.qty || 0) > 0);
+                const fOwnedSignatures = new Set(fStock.map(buildCardSignature));
+
+                myDuplicatesMap.forEach((dupItem, sig) => {
+                    if (!fOwnedSignatures.has(sig) && !dupItem.interestedFriends.includes(fName)) {
+                        dupItem.interestedFriends.push(fName);
+                    }
+                });
+
+                fStock.forEach(item => {
+                    if (item.qty >= 2) {
+                        const sig = buildCardSignature(item);
+                        if (!myOwnedSignatures.has(sig)) {
+                            const dispoQty = item.qty - 1;
+                            if (!theirDuplicatesMap.has(sig)) {
+                                theirDuplicatesMap.set(sig, { ...item, owners: [] });
+                            }
+                            theirDuplicatesMap.get(sig).owners.push(`${fName} (${dispoQty} dispo)`);
+                        }
+                    }
+                });
+            });
+
+            const mineForThem = Array.from(myDuplicatesMap.values()).filter(d => d.interestedFriends.length > 0 && d.totalQty >= 2);
+            const theirsForMe = Array.from(theirDuplicatesMap.values()).filter(d => d.owners.length > 0);
+
+            return { mineForThem, theirsForMe };
+        }
+
+        function updateRadarBadgeCount() {
+            const badge = document.getElementById('home-radar-badge');
+            if (!badge) return;
+            const { mineForThem } = computeExchangeMatches('ALL');
+            badge.textContent = mineForThem.length;
+        }
+
+        function openExchangeRadarModal() {
+            pushMobileBackState();
+            const modal = document.getElementById('exchange-radar-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            populateRadarFriendFilter();
+            renderExchangeRadar();
+        }
+
+        function closeExchangeRadarModal() {
+            const modal = document.getElementById('exchange-radar-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function populateRadarFriendFilter() {
+            const select = document.getElementById('radar-friend-filter');
+            const prev = select.value;
+            const codes = window.savedFriendCodes || [];
+            const cache = window.friendsLiveCache || {};
+            select.innerHTML = `<option value="ALL">Tous mes amis suivis (${codes.length})</option>` +
+                codes.map(c => `<option value="${c}">${cache[c]?.pseudo || c}</option>`).join('');
+            if (codes.includes(prev)) select.value = prev;
+        }
+
+        function setRadarMode(mode) {
+            radarMode = mode;
+            const btnMine = document.getElementById('radar-tab-mine');
+            const btnTheirs = document.getElementById('radar-tab-theirs');
+            if (mode === 'mine') {
+                btnMine.className = "py-2 px-2 rounded-lg text-[11px] font-extrabold bg-cyan-600 text-white shadow transition";
+                btnTheirs.className = "py-2 px-2 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white transition";
+            } else {
+                btnTheirs.className = "py-2 px-2 rounded-lg text-[11px] font-extrabold bg-indigo-600 text-white shadow transition";
+                btnMine.className = "py-2 px-2 rounded-lg text-[11px] font-extrabold text-slate-400 hover:text-white transition";
+            }
+            renderExchangeRadar();
+        }
+
+        function renderExchangeRadar() {
+            const listEl = document.getElementById('exchange-radar-list');
+            const codes = window.savedFriendCodes || [];
+            if (codes.length === 0) {
+                document.getElementById('radar-count-mine').textContent = '0';
+                document.getElementById('radar-count-theirs').textContent = '0';
+                listEl.innerHTML = `
+                    <div class="text-center py-12 px-4 border border-dashed border-slate-800 rounded-2xl space-y-3">
+                        <i class="fa-solid fa-user-group text-3xl text-cyan-400/70"></i>
+                        <p class="text-xs text-slate-300 font-bold">Ajoute d'abord un ami pour comparer vos doubles !</p>
+                        <button type="button" onclick="closeExchangeRadarModal(); openFriendsModal();" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold">
+                            Ouvrir Amis & Classeurs
+                        </button>
+                    </div>`;
+                return;
+            }
+
+            const friendFilter = document.getElementById('radar-friend-filter').value;
+            const sortMode = document.getElementById('radar-sort-select').value;
+            const { mineForThem, theirsForMe } = computeExchangeMatches(friendFilter);
+
+            document.getElementById('radar-count-mine').textContent = mineForThem.length;
+            document.getElementById('radar-count-theirs').textContent = theirsForMe.length;
+
+            let activeList = radarMode === 'mine' ? mineForThem : theirsForMe;
+            if (sortMode === 'price-desc') {
+                activeList.sort((a, b) => (b.price || 0) - (a.price || 0));
+            } else {
+                activeList.sort((a, b) => (a.setId || '').localeCompare(b.setId || '') || (a.numberInt || 0) - (b.numberInt || 0));
+            }
+
+            if (activeList.length === 0) {
+                const emptyText = radarMode === 'mine'
+                    ? "Aucune carte disponible en double (≥ 2) dans ton stock ne manque à tes amis pour le moment."
+                    : "Tes amis n'ont aucun doublon disponible (≥ 2) qu'il te manque pour le moment.";
+                listEl.innerHTML = `
+                    <div class="text-center py-12 px-4 border border-dashed border-slate-800 rounded-2xl">
+                        <i class="fa-solid fa-arrows-rotate text-3xl text-slate-600 mb-2"></i>
+                        <p class="text-xs text-slate-400 leading-relaxed">${emptyText}</p>
+                    </div>`;
+                return;
+            }
+
+            listEl.innerHTML = activeList.map(item => {
+                const availableCount = radarMode === 'mine' ? (item.totalQty - 1) : 0;
+                const badgeHtml = radarMode === 'mine'
+                    ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30"><i class="fa-solid fa-user-check mr-1 text-[9px]"></i>Manque à : ${item.interestedFriends.join(', ')}</span>`
+                    : `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30"><i class="fa-solid fa-hand-holding-heart mr-1 text-[9px]"></i>Dispo chez : ${item.owners.join(', ')}</span>`;
+
+                const captionText = `${item.name} (#${item.number}/${item.total}) • ${item.variant}${item.price > 0 ? ' • ' + formatEuro(item.price) : ''}`;
+                const safeCaption = captionText.replace(/"/g, '&quot;');
+                const safeImg = (item.image || '').replace(/"/g, '&quot;');
+
+                return `
+                    <div data-img="${safeImg}" data-caption="${safeCaption}" onclick="openZoomFromDataset(this)" class="bg-slate-900 border border-slate-800 hover:border-cyan-500/40 rounded-2xl p-2.5 flex items-center gap-3 cursor-pointer transition active:scale-[0.98]">
+                        <img src="${item.image || ''}" onerror="this.style.display='none'" class="w-11 h-15 object-contain rounded-lg bg-slate-950 shrink-0">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[10px] font-mono font-bold text-slate-400">${(item.setId || '').toUpperCase()} #${item.number}</span>
+                                <span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-300">${item.variant}</span>
+                                ${radarMode === 'mine' ? `<span class="text-[10px] font-black text-emerald-400">${availableCount} dispo</span>` : ''}
+                            </div>
+                            <p class="text-xs font-extrabold text-white truncate mt-0.5">${item.name}</p>
+                            <div class="mt-1 flex flex-wrap gap-1">${badgeHtml}</div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <p class="text-xs font-black ${item.price > 0 ? 'text-amber-400' : 'text-slate-500'}">${item.price > 0 ? formatEuro(item.price) : '— €'}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function copyExchangeProposal() {
+            const friendFilter = document.getElementById('radar-friend-filter').value;
+            const { mineForThem, theirsForMe } = computeExchangeMatches(friendFilter);
+            const list = radarMode === 'mine' ? mineForThem : theirsForMe;
+            if (list.length === 0) {
+                showToast("Aucune carte disponible à copier", "error");
+                return;
+            }
+            const header = radarMode === 'mine'
+                ? "🔄 MES DOUBLONS DISPO À L'ÉCHANGE (qui te manquent) :"
+                : "✨ VOS DOUBLONS DISPO QUI ME MANQUENT :";
+            const lines = [header, ""];
+            list.forEach(item => {
+                const who = radarMode === 'mine'
+                    ? `(${item.totalQty - 1} dispo • pour ${item.interestedFriends.join(', ')})`
+                    : `(chez ${item.owners.join(', ')})`;
+                lines.push(`• ${item.name} (${(item.setId || '').toUpperCase()} #${item.number}) [${item.variant}] ${who}`);
+            });
+
+            const textarea = document.createElement('textarea');
+            textarea.value = lines.join('\n');
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast("Liste d'échange copiée !", "success");
+            } catch (e) {}
+            document.body.removeChild(textarea);
+        }
+
+        // -------------------- SAUVEGARDE & UPLOAD DE COLLECTION (.JSON & .XLSX) --------------------
+        function openBackupModal() {
+            pushMobileBackState();
+            const totalUnits = Object.values(permanentStock).reduce((acc, i) => acc + (i.qty || 0), 0);
+            const countEl = document.getElementById('backup-current-count');
+            if (countEl) countEl.textContent = `${totalUnits} exemplaire(s)`;
+            const modal = document.getElementById('backup-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeBackupModal() {
+            const modal = document.getElementById('backup-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function exportBackupFile() {
+            const payload = {
+                app: 'PokeStock',
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                profile: {
+                    friendCode: localStorage.getItem('pokestock_my_friend_code_v1') || '',
+                    pseudo: localStorage.getItem('pokestock_my_pseudo_v1') || 'Dresseur',
+                    friendsCodes: JSON.parse(localStorage.getItem('pokestock_friends_codes_v1') || '[]')
+                },
+                stock: permanentStock
+            };
+
+            const jsonStr = JSON.stringify(payload, null, 2);
+            const blob = new Blob([jsonStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            const dateStr = new Date().toISOString().slice(0, 10);
+            a.href = url;
+            a.download = `PokeStock_Sauvegarde_${dateStr}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            showToast("Fichier de sauvegarde téléchargé !", "success");
+        }
+
+        async function handleBackupFileUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            event.target.value = '';
+            if (!file) return;
+
+            const fileName = file.name.toLowerCase();
+
+            try {
+                if (fileName.endsWith('.json')) {
+                    const text = await file.text();
+                    const parsed = JSON.parse(text);
+                    const importedStock = parsed && parsed.stock && typeof parsed.stock === 'object'
+                        ? parsed.stock
+                        : (parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null);
+
+                    if (!importedStock) {
+                        showToast("Fichier de sauvegarde JSON invalide", "error");
+                        return;
+                    }
+
+                    const validEntries = Object.entries(importedStock).filter(([_, item]) => item && item.setId && item.number && item.qty > 0);
+                    if (validEntries.length === 0) {
+                        showToast("Aucune carte trouvée dans ce fichier", "error");
+                        return;
+                    }
+
+                    const totalUnits = validEntries.reduce((acc, [_, i]) => acc + (i.qty || 0), 0);
+                    openConfirmDialog(
+                        "Restaurer la sauvegarde ?",
+                        `Importer ${totalUnits} carte(s) (${validEntries.length} références) ? Cela remplacera le stock actuel de ce téléphone.`,
+                        "fa-upload",
+                        "bg-emerald-500/20 text-emerald-400",
+                        "bg-emerald-600 text-white",
+                        () => {
+                            const nextStock = {};
+                            validEntries.forEach(([k, item]) => {
+                                nextStock[k] = item;
+                            });
+                            permanentStock = nextStock;
+
+                            if (parsed.profile) {
+                                if (parsed.profile.friendCode) {
+                                    localStorage.setItem('pokestock_my_friend_code_v1', parsed.profile.friendCode);
+                                }
+                                if (parsed.profile.pseudo) {
+                                    localStorage.setItem('pokestock_my_pseudo_v1', parsed.profile.pseudo);
+                                }
+                                if (Array.isArray(parsed.profile.friendsCodes)) {
+                                    localStorage.setItem('pokestock_friends_codes_v1', JSON.stringify(parsed.profile.friendsCodes));
+                                }
+                            }
+
+                            savePermanentStock();
+                            syncCurrentCardControls();
+                            closeBackupModal();
+                            showToast(`${totalUnits} carte(s) importée(s) avec succès !`, "success");
+                            if (parsed.profile && typeof window.reloadSocialProfileFromStorage === 'function') {
+                                window.reloadSocialProfileFromStorage();
+                            }
+                        }
+                    );
+                } else if (fileName.endsWith('.xlsx')) {
+                    if (typeof ExcelJS === 'undefined') {
+                        showToast("Module Excel indisponible", "error");
+                        return;
+                    }
+                    const buffer = await file.arrayBuffer();
+                    const workbook = new ExcelJS.Workbook();
+                    await workbook.xlsx.load(buffer);
+                    const sheet = workbook.worksheets[0];
+                    if (!sheet) {
+                        showToast("Fichier Excel vide", "error");
+                        return;
+                    }
+
+                    const importedStock = {};
+                    sheet.eachRow((row, rowNumber) => {
+                        if (rowNumber === 1) return; // Ignorer l'en-tête
+                        const getCellText = (cell) => {
+                            const v = cell.value;
+                            if (v && typeof v === 'object') {
+                                if (v.text) return String(v.text).trim();
+                                if (v.result !== undefined) return String(v.result).trim();
+                                return '';
+                            }
+                            return String(v || '').trim();
+                        };
+                        const setName = getCellText(row.getCell(1));
+                        const setCode = getCellText(row.getCell(2)).toLowerCase();
+                        const numCell = getCellText(row.getCell(3));
+                        const name = getCellText(row.getCell(4));
+                        const rarity = getCellText(row.getCell(5)) || 'Commune';
+                        const variant = getCellText(row.getCell(6)) || 'Normal';
+                        const condition = getCellText(row.getCell(7)) || 'NM';
+                        const qty = parseInt(getCellText(row.getCell(8)), 10);
+                        const priceVal = parseFloat(getCellText(row.getCell(9)).replace(',', '.'));
+
+                        if (!setCode || setCode === 'total' || setName.toUpperCase() === 'TOTAL' || !name || isNaN(qty) || qty <= 0) return;
+
+                        const numParts = numCell.split('/');
+                        const numberInt = parseInt(numParts[0], 10) || 1;
+                        const totalInt = parseInt(numParts[1], 10) || 191;
+                        const paddedNum = formatCardNumber(numberInt, totalInt);
+                        const key = buildInventoryKey(setCode, paddedNum, variant, condition);
+
+                        importedStock[key] = {
+                            key,
+                            setId: setCode,
+                            setName: setName || setCode.toUpperCase(),
+                            number: paddedNum,
+                            numberInt,
+                            total: totalInt,
+                            name,
+                            rarity,
+                            image: `https://assets.tcgdex.net/fr/${setCode.replace(/[0-9.]+$/, '')}/${setCode}/${numberInt}/high.webp`,
+                            price: !isNaN(priceVal) && priceVal > 0 ? priceVal : null,
+                            variant,
+                            condition,
+                            qty,
+                            updatedAt: Date.now()
+                        };
+                    });
+
+                    const entries = Object.values(importedStock);
+                    if (entries.length === 0) {
+                        showToast("Aucune carte valide trouvée dans cet Excel", "error");
+                        return;
+                    }
+
+                    const totalUnits = entries.reduce((acc, i) => acc + i.qty, 0);
+                    openConfirmDialog(
+                        "Importer depuis Excel ?",
+                        `Importer ${totalUnits} carte(s) (${entries.length} références) depuis ce fichier Excel ?`,
+                        "fa-file-excel",
+                        "bg-emerald-500/20 text-emerald-400",
+                        "bg-emerald-600 text-white",
+                        () => {
+                            permanentStock = importedStock;
+                            savePermanentStock();
+                            syncCurrentCardControls();
+                            closeBackupModal();
+                            showToast(`${totalUnits} carte(s) importée(s) depuis Excel !`, "success");
+                        }
+                    );
+                } else {
+                    showToast("Format non supporté (choisis un .JSON ou .XLSX)", "error");
+                }
+            } catch (err) {
+                showToast("Erreur lors de la lecture du fichier", "error");
+            }
+        }
+    </script>
+
+    <!-- ==================== SYNCHRONISATION CLOUD TEMPS RÉEL (FIREBASE) ==================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import {
+            getAuth,
+            signInAnonymously,
+            onAuthStateChanged,
+            GoogleAuthProvider,
+            signInWithPopup,
+            signInWithEmailAndPassword,
+            createUserWithEmailAndPassword,
+            signOut
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBwAQkIZvN59qCLeMgCVfxuVsrzNm3dl5s",
+            authDomain: "pokestock-9e3a1.firebaseapp.com",
+            projectId: "pokestock-9e3a1",
+            storageBucket: "pokestock-9e3a1.firebasestorage.app",
+            messagingSenderId: "947075767952",
+            appId: "1:947075767952:web:ce63caba5f11fbed2c4215"
+        };
+
+        const FRIEND_CODE_KEY = 'pokestock_my_friend_code_v1';
+        const MY_PSEUDO_KEY = 'pokestock_my_pseudo_v1';
+        const FRIENDS_LIST_KEY = 'pokestock_friends_codes_v1';
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let cloudReady = false;
+        let currentCloudUser = null;
+        let userAccountUnsubscribe = null;
+        let isApplyingCloudSnapshot = false;
+        let myFriendCode = localStorage.getItem(FRIEND_CODE_KEY) || generateFriendCode();
+        localStorage.setItem(FRIEND_CODE_KEY, myFriendCode);
+
+        let myPseudo = localStorage.getItem(MY_PSEUDO_KEY) || 'Dresseur';
+        window.savedFriendCodes = JSON.parse(localStorage.getItem(FRIENDS_LIST_KEY) || '[]');
+        window.friendsLiveCache = {};
+        const friendUnsubscribers = {};
+
+        function updateAccountHeaderUI(user) {
+            const labelEl = document.getElementById('home-account-label');
+            const btnEl = document.getElementById('home-account-btn');
+            const loggedInView = document.getElementById('account-logged-in-view');
+            const loggedOutView = document.getElementById('account-logged-out-view');
+            const emailEl = document.getElementById('account-user-email');
+
+            if (user && !user.isAnonymous) {
+                const displayLabel = user.displayName || user.email || 'Connecté';
+                if (labelEl) labelEl.textContent = displayLabel.split('@')[0];
+                if (btnEl) {
+                    btnEl.className = "text-[11px] px-2.5 py-1 rounded-full bg-emerald-950/80 hover:bg-emerald-900/80 text-emerald-300 border border-emerald-500/40 font-bold flex items-center gap-1.5 transition active:scale-95";
+                }
+                if (loggedInView) loggedInView.classList.remove('hidden');
+                if (loggedOutView) loggedOutView.classList.add('hidden');
+                if (emailEl) emailEl.textContent = user.email || user.displayName || user.uid;
+            } else {
+                if (labelEl) labelEl.textContent = 'Connexion Cloud';
+                if (btnEl) {
+                    btnEl.className = "text-[11px] px-2.5 py-1 rounded-full bg-slate-900/90 hover:bg-slate-800 text-indigo-300 border border-indigo-500/35 font-bold flex items-center gap-1.5 transition active:scale-95";
+                }
+                if (loggedInView) loggedInView.classList.add('hidden');
+                if (loggedOutView) loggedOutView.classList.remove('hidden');
+            }
+        }
+
+        function subscribeToUserCloudAccount(uid) {
+            if (userAccountUnsubscribe) {
+                userAccountUnsubscribe();
+                userAccountUnsubscribe = null;
+            }
+            const userDocRef = doc(db, 'users', uid);
+            userAccountUnsubscribe = onSnapshot(userDocRef, (snap) => {
+                if (!snap.exists()) {
+                    window.syncStockToCloud();
+                    return;
+                }
+                const data = snap.data();
+                const cloudStock = data.stock || {};
+                const localKeys = Object.keys(permanentStock || {});
+                const cloudKeys = Object.keys(cloudStock);
+
+                // Si le cloud est vide mais que le téléphone contient des cartes, on pousse le local vers le cloud
+                if (cloudKeys.length === 0 && localKeys.length > 0) {
+                    window.syncStockToCloud();
+                    return;
+                }
+
+                isApplyingCloudSnapshot = true;
+                permanentStock = cloudStock;
+                try {
+                    localStorage.setItem('pokestock_inventory_v1', JSON.stringify(permanentStock));
+                } catch (e) {}
+                if (data.friendCode) {
+                    myFriendCode = data.friendCode;
+                    localStorage.setItem(FRIEND_CODE_KEY, myFriendCode);
+                }
+                if (data.pseudo) {
+                    myPseudo = data.pseudo;
+                    localStorage.setItem(MY_PSEUDO_KEY, myPseudo);
+                }
+                if (Array.isArray(data.friendsCodes)) {
+                    window.savedFriendCodes = data.friendsCodes;
+                    localStorage.setItem(FRIENDS_LIST_KEY, JSON.stringify(window.savedFriendCodes));
+                    window.savedFriendCodes.forEach(subscribeToFriend);
+                }
+                updateProfileUI();
+                updateGlobalCounters();
+                updateHomeStats();
+                syncCurrentCardControls();
+                isApplyingCloudSnapshot = false;
+            });
+        }
+
+        window.loginWithGoogleCloud = async function () {
+            try {
+                const provider = new GoogleAuthProvider();
+                await signInWithPopup(auth, provider);
+                closeAccountModal();
+                showToast("Connecté avec Google !", "success");
+            } catch (err) {
+                showToast("Active Google dans Firebase Auth ou utilise l'e-mail", "error");
+            }
+        };
+
+        window.loginWithEmailCloud = async function () {
+            const email = (document.getElementById('account-email-input').value || '').trim();
+            const pass = (document.getElementById('account-password-input').value || '').trim();
+            if (!email || pass.length < 6) {
+                showToast("Entre un e-mail et un mot de passe (6 car. min.)", "error");
+                return;
+            }
+            try {
+                await signInWithEmailAndPassword(auth, email, pass);
+                closeAccountModal();
+                showToast("Connexion réussie ! Collection synchronisée.", "success");
+            } catch (err) {
+                showToast("Identifiants incorrects ou compte inexistant", "error");
+            }
+        };
+
+        window.registerWithEmailCloud = async function () {
+            const email = (document.getElementById('account-email-input').value || '').trim();
+            const pass = (document.getElementById('account-password-input').value || '').trim();
+            if (!email || pass.length < 6) {
+                showToast("Entre un e-mail valide et 6 caractères minimum", "error");
+                return;
+            }
+            try {
+                await createUserWithEmailAndPassword(auth, email, pass);
+                closeAccountModal();
+                showToast("Compte créé ! Collection sauvegardée en ligne.", "success");
+            } catch (err) {
+                showToast("Impossible de créer le compte (e-mail déjà utilisé ?)", "error");
+            }
+        };
+
+        window.logoutCloudAccount = async function () {
+            try {
+                if (userAccountUnsubscribe) {
+                    userAccountUnsubscribe();
+                    userAccountUnsubscribe = null;
+                }
+                await signOut(auth);
+                await signInAnonymously(auth);
+                closeAccountModal();
+                showToast("Déconnecté du compte Cloud", "info");
+            } catch (err) {}
+        };
+
+        function generateFriendCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = 'POK-';
+            for (let i = 0; i < 6; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        function updateFriendsHomeBadge() {
+            const badge = document.getElementById('home-friends-badge');
+            if (badge) badge.textContent = window.savedFriendCodes.length;
+        }
+
+        function updateProfileUI() {
+            const codeEl = document.getElementById('my-friend-code-display');
+            const pseudoInput = document.getElementById('my-pseudo-input');
+            if (codeEl) codeEl.textContent = myFriendCode;
+            if (pseudoInput && document.activeElement !== pseudoInput) {
+                pseudoInput.value = myPseudo;
+            }
+            updateFriendsHomeBadge();
+        }
+
+        window.syncStockToCloud = async function () {
+            if (!cloudReady || isApplyingCloudSnapshot) return;
+            const statusEl = document.getElementById('cloud-sync-status');
+            try {
+                const compactStock = {};
+                Object.entries(permanentStock || {}).forEach(([k, item]) => {
+                    compactStock[k] = {
+                        key: item.key,
+                        setId: item.setId,
+                        setName: item.setName,
+                        number: item.number,
+                        numberInt: item.numberInt,
+                        total: item.total,
+                        name: item.name,
+                        rarity: item.rarity,
+                        image: item.image || '',
+                        price: item.price || null,
+                        variant: item.variant,
+                        condition: item.condition,
+                        qty: item.qty
+                    };
+                });
+
+                await setDoc(doc(db, 'binders', myFriendCode), {
+                    friendCode: myFriendCode,
+                    pseudo: myPseudo,
+                    stock: compactStock,
+                    updatedAt: Date.now()
+                }, { merge: true });
+
+                if (currentCloudUser && !currentCloudUser.isAnonymous) {
+                    await setDoc(doc(db, 'users', currentCloudUser.uid), {
+                        uid: currentCloudUser.uid,
+                        email: currentCloudUser.email || '',
+                        friendCode: myFriendCode,
+                        pseudo: myPseudo,
+                        friendsCodes: window.savedFriendCodes || [],
+                        stock: compactStock,
+                        updatedAt: Date.now()
+                    }, { merge: true });
+                }
+
+                if (statusEl) {
+                    statusEl.innerHTML = `<i class="fa-solid fa-cloud-check mr-1"></i>Classeur synchronisé en direct`;
+                    statusEl.className = "text-[11px] text-emerald-400 font-semibold truncate";
+                }
+            } catch (err) {
+                if (statusEl) {
+                    statusEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i>Active Firestore en mode test`;
+                    statusEl.className = "text-[11px] text-amber-400 font-semibold truncate";
+                }
+            }
+        };
+
+        window.saveMyPseudo = function () {
+            const input = document.getElementById('my-pseudo-input');
+            const val = (input.value || '').trim();
+            if (!val) return;
+            myPseudo = val;
+            localStorage.setItem(MY_PSEUDO_KEY, myPseudo);
+            window.syncStockToCloud();
+            showToast(`Pseudo mis à jour : ${myPseudo}`, 'success');
+        };
+
+        window.copyMyFriendCode = function () {
+            const shareMsg = `Rejoins-moi sur PokéStock ! Voici mon Code Ami : ${myFriendCode}`;
+            const textarea = document.createElement('textarea');
+            textarea.value = shareMsg;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(`Code Ami ${myFriendCode} copié !`, 'success');
+            } catch (e) {}
+            document.body.removeChild(textarea);
+        };
+
+        window.addFriendByCode = async function () {
+            const input = document.getElementById('add-friend-code-input');
+            let raw = (input.value || '').trim().toUpperCase();
+            const match = raw.match(/POK-[A-Z0-9]{6}/);
+            const code = match ? match[0] : raw;
+
+            if (!code || code.length < 6) {
+                showToast("Entre un Code Ami valide (ex: POK-8F3A9C)", "error");
+                return;
+            }
+            if (code === myFriendCode) {
+                showToast("C'est ton propre Code Ami !", "info");
+                return;
+            }
+            if (window.savedFriendCodes.includes(code)) {
+                showToast("Tu suis déjà cet ami !", "info");
+                input.value = '';
+                return;
+            }
+
+            try {
+                const snap = await getDoc(doc(db, 'binders', code));
+                if (!snap.exists()) {
+                    showToast("Code introuvable (ton ami doit d'abord ouvrir l'appli)", "error");
+                    return;
+                }
+                window.savedFriendCodes.push(code);
+                localStorage.setItem(FRIENDS_LIST_KEY, JSON.stringify(window.savedFriendCodes));
+                input.value = '';
+                subscribeToFriend(code);
+                updateFriendsHomeBadge();
+                window.renderFriendsList();
+                if (typeof updateRadarBadgeCount === 'function') updateRadarBadgeCount();
+                showToast(`Classeur de ${snap.data().pseudo || code} ajouté !`, "success");
+            } catch (err) {
+                showToast("Erreur de connexion Cloud (vérifie Firestore)", "error");
+            }
+        };
+
+        window.removeFriend = function (code) {
+            window.savedFriendCodes = window.savedFriendCodes.filter(c => c !== code);
+            localStorage.setItem(FRIENDS_LIST_KEY, JSON.stringify(window.savedFriendCodes));
+            if (friendUnsubscribers[code]) {
+                friendUnsubscribers[code]();
+                delete friendUnsubscribers[code];
+            }
+            delete window.friendsLiveCache[code];
+            updateFriendsHomeBadge();
+            window.renderFriendsList();
+            if (typeof updateRadarBadgeCount === 'function') updateRadarBadgeCount();
+            showToast("Ami retiré de la liste", "info");
+        };
+
+        function subscribeToFriend(code) {
+            if (friendUnsubscribers[code]) return;
+            friendUnsubscribers[code] = onSnapshot(doc(db, 'binders', code), (snap) => {
+                if (snap.exists()) {
+                    window.friendsLiveCache[code] = snap.data();
+                    window.renderFriendsList();
+                    if (typeof updateRadarBadgeCount === 'function') updateRadarBadgeCount();
+                    if (activeFriendCode === code) {
+                        renderFriendGallery();
+                    }
+                    const radarModal = document.getElementById('exchange-radar-modal');
+                    if (radarModal && !radarModal.classList.contains('hidden')) {
+                        renderExchangeRadar();
+                    }
+                }
+            });
+        }
+
+        window.renderFriendsList = function () {
+            const container = document.getElementById('friends-list-container');
+            const countLabel = document.getElementById('friends-count-label');
+            if (!container) return;
+
+            countLabel.textContent = `${window.savedFriendCodes.length} ami(s)`;
+            if (window.savedFriendCodes.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 px-4 border border-dashed border-slate-800 rounded-2xl">
+                        <i class="fa-solid fa-user-group text-2xl text-slate-600 mb-2"></i>
+                        <p class="text-xs text-slate-400">Aucun ami suivi pour le moment.<br>Partage ton Code Ami ou colle celui d'un pote ci-dessus !</p>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = window.savedFriendCodes.map(code => {
+                const data = window.friendsLiveCache[code];
+                const pseudo = data?.pseudo || code;
+                const stockItems = Object.values(data?.stock || {});
+                const totalCards = stockItems.reduce((acc, i) => acc + (i.qty || 0), 0);
+                const totalVal = stockItems.reduce((acc, i) => acc + ((i.price || 0) * (i.qty || 0)), 0);
+
+                return `
+                    <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 flex items-center justify-between gap-2.5">
+                        <div onclick="openFriendGalleryModal('${code}')" class="flex-1 min-w-0 cursor-pointer">
+                            <div class="flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                                <h4 class="text-sm font-extrabold text-white truncate">${pseudo}</h4>
+                                <span class="text-[10px] font-mono text-slate-500">${code}</span>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-1">
+                                <strong class="text-indigo-300">${totalCards}</strong> carte(s) • <strong class="text-amber-400">${totalVal > 0 ? formatEuro(totalVal) : '— €'}</strong>
+                            </p>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="openFriendGalleryModal('${code}')" class="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold active:scale-95 transition">
+                                Voir
+                            </button>
+                            <button type="button" onclick="removeFriend('${code}')" title="Retirer" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-red-950/70 text-slate-400 hover:text-red-400 flex items-center justify-center transition">
+                                <i class="fa-solid fa-xmark text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        };
+
+        window.initFirebaseSocial = async function () {
+            updateProfileUI();
+            try {
+                onAuthStateChanged(auth, (user) => {
+                    currentCloudUser = user;
+                    updateAccountHeaderUI(user);
+                    if (user) {
+                        cloudReady = true;
+                        if (!user.isAnonymous) {
+                            subscribeToUserCloudAccount(user.uid);
+                        } else {
+                            window.syncStockToCloud();
+                        }
+                        window.savedFriendCodes.forEach(subscribeToFriend);
+                    }
+                });
+                if (!auth.currentUser) {
+                    await signInAnonymously(auth);
+                }
+            } catch (err) {
+                const statusEl = document.getElementById('cloud-sync-status');
+                if (statusEl) {
+                    statusEl.innerHTML = `<i class="fa-solid fa-circle-exclamation mr-1"></i>Active Auth Anonyme dans Firebase`;
+                    statusEl.className = "text-[11px] text-amber-400 font-semibold truncate";
+                }
+            }
+        };
+
+        window.reloadSocialProfileFromStorage = function () {
+            myFriendCode = localStorage.getItem(FRIEND_CODE_KEY) || myFriendCode;
+            myPseudo = localStorage.getItem(MY_PSEUDO_KEY) || myPseudo;
+            window.savedFriendCodes = JSON.parse(localStorage.getItem(FRIENDS_LIST_KEY) || '[]');
+            updateProfileUI();
+            window.syncStockToCloud();
+            window.savedFriendCodes.forEach(subscribeToFriend);
+            if (typeof updateRadarBadgeCount === 'function') updateRadarBadgeCount();
+        };
+
+        window.initFirebaseSocial();
+    </script>
+
+    <!-- ==================== ENREGISTREMENT SERVICE WORKER PWA / APK ==================== -->
+    <script>
+        if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
+        }
+    </script>
+</body>
+</html>
