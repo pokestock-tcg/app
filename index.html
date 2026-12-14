@@ -7,6 +7,10 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- SDK Firebase (Compat v10 pour fonctionnement direct en fichier unique HTML / Android) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
     <style>
         body {
             font-family: 'Inter', sans-serif;
@@ -250,7 +254,7 @@
                 <div class="rounded-2xl bg-slate-900/90 border border-slate-800 p-3 flex items-center justify-center">
                     <img
                         id="tri-card-preview-img"
-                        src="https://assets.tcgdex.net/fr/me05/1/high.webp"
+                        src="https://assets.tcgdex.net/fr/me/me05/1/high.webp"
                         alt="Aperçu carte"
                         onerror="handleTriCardImgError(this)"
                         class="w-24 h-32 object-cover rounded-xl border border-slate-700/80 shadow-lg"
@@ -281,7 +285,7 @@
                     <div>
                         <div class="flex items-center gap-2 flex-wrap">
                             <span class="text-sm font-black text-purple-300">Reverse</span>
-                            <span id="tri-reverse-price" class="px-2 py-0.5 rounded-lg bg-purple-500/15 border border-purple-500/30 text-[11px] font-extrabold text-purple-300">Cardmarket 0,03 €</span>
+                            <span id="tri-reverse-price" class="px-2 py-0.5 rounded-lg bg-purple-500/15 border border-purple-500/30 text-[11px] font-extrabold text-purple-300">Cardmarket 0,08 €</span>
                         </div>
                         <div class="text-xs text-slate-400 font-semibold mt-1">
                             Déjà en stock : <strong id="tri-reverse-in-stock" class="text-white">0</strong>
@@ -948,6 +952,41 @@
             { label: 'Doublons (≥ 2)', icon: 'fa-clone', count: 0 }
         ];
 
+        const langOrder = ['fr', 'ja', 'ko', 'en'];
+        const langLabels = {
+            fr: '🇫🇷 FR',
+            ja: '🇯🇵 JAP',
+            ko: '🇰🇷 COR',
+            en: '🇺🇸 EN'
+        };
+
+        const defaultSetsByLang = {
+            fr: [
+                { id: 'me05', serieId: 'me', code: 'ME05', title: 'Nuit Noire', totalCards: 120 },
+                { id: 'sv08.5', serieId: 'sv', code: 'PRE', title: 'Évolutions Prismatiques', totalCards: 180 },
+                { id: 'sv08', serieId: 'sv', code: 'SSP', title: 'Étincelles Déferlantes', totalCards: 252 },
+                { id: 'sv07', serieId: 'sv', code: 'SCR', title: 'Couronne Stellaire', totalCards: 175 },
+                { id: 'sv03.5', serieId: 'sv', code: 'MEW', title: 'Écarlate et Violet — 151', totalCards: 207 }
+            ],
+            ja: [
+                { id: 'sv8a', serieId: 'sv', code: 'SV8A', title: 'Terastal Festival ex', totalCards: 187 },
+                { id: 'sv8', serieId: 'sv', code: 'SV8', title: 'Super Electric Breaker', totalCards: 106 }
+            ],
+            ko: [
+                { id: 'sv8a-ko', serieId: 'sv', code: 'SV8A', title: '테라스탈 페스티벌 ex', totalCards: 187 }
+            ],
+            en: [
+                { id: 'sv08.5', serieId: 'sv', code: 'PRE', title: 'Prismatic Evolutions', totalCards: 180 },
+                { id: 'sv08', serieId: 'sv', code: 'SSP', title: 'Surging Sparks', totalCards: 252 },
+                { id: 'sv03.5', serieId: 'sv', code: 'MEW', title: 'Scarlet & Violet — 151', totalCards: 207 }
+            ]
+        };
+
+        const loadedSetsCache = {};
+        const cardDataCache = {};
+        const triSessionDrafts = {};
+        let triSetSearchQuery = '';
+
         const state = {
             valueModeIndex: 0,
             cardModeIndex: 0,
@@ -967,25 +1006,290 @@
             pseudo: 'Dresseur',
             friendCode: 'POK-U73F8Y',
             followedFriends: [],
-            cloudAccount: null
+            cloudAccount: null,
+            firebaseUid: null
         };
 
+        // ==================== CONFIGURATION FIREBASE (WEB + ANDROID SYNC) ====================
+        // Remplace les valeurs ci-dessous par celles de ta console Firebase (Paramètres du projet > Vos applications)
+        const FIREBASE_CONFIG = typeof __firebase_config !== 'undefined'
+            ? JSON.parse(__firebase_config)
+            : {
+                apiKey: "REMPLACE_PAR_TON_API_KEY",
+                authDomain: "REMPLACE_PAR_TON_PROJET.firebaseapp.com",
+                projectId: "REMPLACE_PAR_TON_PROJECT_ID",
+                storageBucket: "REMPLACE_PAR_TON_PROJET.appspot.com",
+                messagingSenderId: "REMPLACE_PAR_TON_SENDER_ID",
+                appId: "REMPLACE_PAR_TON_APP_ID"
+            };
+
+        const APP_NAMESPACE = typeof __app_id !== 'undefined' ? __app_id : 'pokestock-live';
+        let fbAuth = null;
+        let fbDb = null;
+        let fbReady = false;
+        let unsubscribeUserDoc = null;
+        let unsubscribeFriendListeners = [];
+
+        function isFirebaseConfigured() {
+            return FIREBASE_CONFIG
+                && FIREBASE_CONFIG.apiKey
+                && !String(FIREBASE_CONFIG.apiKey).startsWith('REMPLACE_PAR_');
+        }
+
+        function initFirebaseEngine() {
+            if (typeof firebase === 'undefined' || !isFirebaseConfigured()) {
+                console.info('Firebase en attente de configuration (mode local actif).');
+                return;
+            }
+            try {
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(FIREBASE_CONFIG);
+                }
+                fbAuth = firebase.auth();
+                fbDb = firebase.firestore();
+                fbReady = true;
+
+                fbAuth.onAuthStateChanged(async (user) => {
+                    if (user) {
+                        state.firebaseUid = user.uid;
+                        const displayLabel = user.email || user.displayName || `Dresseur (${user.uid.slice(0, 6)})`;
+                        setCloudConnectedState(displayLabel, true);
+                        await mergeLocalStockToFirestore(user.uid);
+                        subscribeToUserFirestoreDoc(user.uid);
+                    } else {
+                        state.firebaseUid = null;
+                        if (unsubscribeUserDoc) {
+                            unsubscribeUserDoc();
+                            unsubscribeUserDoc = null;
+                        }
+                        clearFriendRealtimeListeners();
+                    }
+                });
+            } catch (err) {
+                console.error('Erreur initialisation Firebase:', err);
+            }
+        }
+
+        function getUserFirestoreRef(uid) {
+            return fbDb.collection('artifacts').doc(APP_NAMESPACE)
+                .collection('public').doc('data')
+                .collection('trainers').doc(uid);
+        }
+
+        function getFriendCodeIndexRef(code) {
+            return fbDb.collection('artifacts').doc(APP_NAMESPACE)
+                .collection('public').doc('data')
+                .collection('friendCodes').doc(String(code || '').toUpperCase());
+        }
+
+        async function pushStateToFirestore() {
+            if (!fbReady || !fbDb || !state.firebaseUid) return;
+            try {
+                const payload = {
+                    uid: state.firebaseUid,
+                    email: state.cloudAccount || '',
+                    pseudo: state.pseudo || 'Dresseur',
+                    friendCode: state.friendCode || 'POK-U73F8Y',
+                    binderCards: state.binderCards || [],
+                    startedSets: state.startedSets || [],
+                    followedFriends: state.followedFriends || [],
+                    updatedAt: Date.now()
+                };
+                await getUserFirestoreRef(state.firebaseUid).set(payload, { merge: true });
+                if (state.friendCode) {
+                    await getFriendCodeIndexRef(state.friendCode).set({
+                        uid: state.firebaseUid,
+                        pseudo: state.pseudo || 'Dresseur',
+                        friendCode: state.friendCode
+                    }, { merge: true });
+                }
+            } catch (err) {
+                console.warn('Synchronisation Firestore différée:', err);
+            }
+        }
+
+        async function mergeLocalStockToFirestore(uid) {
+            if (!fbReady || !fbDb || !uid) return;
+            try {
+                const docSnap = await getUserFirestoreRef(uid).get();
+                if (!docSnap.exists) {
+                    await pushStateToFirestore();
+                    return;
+                }
+                const remote = docSnap.data() || {};
+                const remoteCards = Array.isArray(remote.binderCards) ? remote.binderCards : [];
+                const localCards = Array.isArray(state.binderCards) ? state.binderCards : [];
+
+                if (localCards.length > 0 && remoteCards.length === 0) {
+                    await pushStateToFirestore();
+                } else if (remoteCards.length > 0) {
+                    const mergedMap = new Map();
+                    remoteCards.forEach((c) => mergedMap.set(c.id, { ...c }));
+                    localCards.forEach((c) => {
+                        if (!mergedMap.has(c.id)) {
+                            mergedMap.set(c.id, { ...c });
+                        }
+                    });
+                    state.binderCards = Array.from(mergedMap.values());
+                    if (remote.pseudo) state.pseudo = remote.pseudo;
+                    if (remote.friendCode) state.friendCode = remote.friendCode;
+                    if (Array.isArray(remote.followedFriends) && remote.followedFriends.length > 0) {
+                        state.followedFriends = remote.followedFriends;
+                    }
+                    syncStockCountersAndSets();
+                    updateFriendsCountUI();
+                    await pushStateToFirestore();
+                }
+            } catch (err) {
+                console.warn('Fusion Cloud impossible:', err);
+            }
+        }
+
+        function subscribeToUserFirestoreDoc(uid) {
+            if (!fbReady || !fbDb || !uid) return;
+            if (unsubscribeUserDoc) unsubscribeUserDoc();
+
+            unsubscribeUserDoc = getUserFirestoreRef(uid).onSnapshot((snap) => {
+                if (!snap.exists) return;
+                const data = snap.data() || {};
+                if (Array.isArray(data.binderCards)) state.binderCards = data.binderCards;
+                if (Array.isArray(data.startedSets)) state.startedSets = data.startedSets;
+                if (data.pseudo) state.pseudo = data.pseudo;
+                if (data.friendCode) state.friendCode = data.friendCode;
+                if (Array.isArray(data.followedFriends)) state.followedFriends = data.followedFriends;
+
+                syncStockCountersAndSets();
+                updateFriendsCountUI();
+                refreshFriendRealtimeListeners();
+
+                const modalBinder = document.getElementById('modal-binder');
+                if (modalBinder && !modalBinder.classList.contains('hidden')) renderBinderModal();
+                const modalFriends = document.getElementById('modal-friends');
+                if (modalFriends && !modalFriends.classList.contains('hidden')) renderFriendsList();
+            }, (err) => {
+                console.warn('Écoute Firestore interrompue:', err);
+            });
+        }
+
+        function clearFriendRealtimeListeners() {
+            unsubscribeFriendListeners.forEach((unsub) => {
+                try { unsub(); } catch (e) {}
+            });
+            unsubscribeFriendListeners = [];
+        }
+
+        function refreshFriendRealtimeListeners() {
+            clearFriendRealtimeListeners();
+            if (!fbReady || !fbDb || !Array.isArray(state.followedFriends)) return;
+
+            state.followedFriends.forEach((friend) => {
+                if (!friend.uid) return;
+                const unsub = getUserFirestoreRef(friend.uid).onSnapshot((snap) => {
+                    if (!snap.exists) return;
+                    const fData = snap.data() || {};
+                    friend.pseudo = fData.pseudo || friend.pseudo || friend.code;
+                    friend.binderCards = Array.isArray(fData.binderCards) ? fData.binderCards : [];
+                    updateRadarBadgeCount();
+                    const modalRadar = document.getElementById('modal-radar');
+                    if (modalRadar && !modalRadar.classList.contains('hidden')) renderRadarModal();
+                }, (err) => console.warn('Écoute ami:', err));
+                unsubscribeFriendListeners.push(unsub);
+            });
+        }
+
+        function computeRadarMatches() {
+            const myCards = Array.isArray(state.binderCards) ? state.binderCards : [];
+            const myDuplicates = myCards.filter((c) => (c.qty || 1) >= 2);
+            const myOwnedKeys = new Set(myCards.map((c) => `${c.lang}:${c.setId}:${c.number}:${c.variant}`));
+            const mineForThem = [];
+            const theirsForMe = [];
+
+            (state.followedFriends || []).forEach((friend) => {
+                const fCards = Array.isArray(friend.binderCards) ? friend.binderCards : [];
+                const fOwnedKeys = new Set(fCards.map((c) => `${c.lang}:${c.setId}:${c.number}:${c.variant}`));
+                const fDuplicates = fCards.filter((c) => (c.qty || 1) >= 2);
+
+                myDuplicates.forEach((c) => {
+                    const key = `${c.lang}:${c.setId}:${c.number}:${c.variant}`;
+                    if (!fOwnedKeys.has(key)) {
+                        mineForThem.push({ friendCode: friend.code, friendPseudo: friend.pseudo || friend.code, card: c });
+                    }
+                });
+
+                fDuplicates.forEach((c) => {
+                    const key = `${c.lang}:${c.setId}:${c.number}:${c.variant}`;
+                    if (!myOwnedKeys.has(key)) {
+                        theirsForMe.push({ friendCode: friend.code, friendPseudo: friend.pseudo || friend.code, card: c });
+                    }
+                });
+            });
+
+            return { mineForThem, theirsForMe };
+        }
+
+        function updateRadarBadgeCount() {
+            const { mineForThem, theirsForMe } = computeRadarMatches();
+            const radarEl = document.getElementById('home-radar-count');
+            if (radarEl) radarEl.textContent = String(mineForThem.length + theirsForMe.length);
+        }
+
+        // ==================== UTILITAIRES, STOCKAGE LOCAL & API TCGDEX ====================
         const STORAGE_KEY = 'pokestock_app_state_v1';
+
+        function formatEuro(amount) {
+            const num = Number.isFinite(Number(amount)) ? Number(amount) : 0;
+            return `${num.toFixed(2).replace('.', ',')} €`;
+        }
+
+        function buildFallbackCardSvg(title, code) {
+            const safeTitle = String(title || 'Carte Pokémon').slice(0, 22).replace(/[<>&'"]/g, '');
+            const safeCode = String(code || 'TCG').slice(0, 14).replace(/[<>&'"]/g, '');
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="250" viewBox="0 0 180 250">
+                <defs>
+                    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#1e293b"/>
+                        <stop offset="100%" stop-color="#0f172a"/>
+                    </linearGradient>
+                </defs>
+                <rect width="180" height="250" rx="14" fill="url(#g)" stroke="#334155" stroke-width="3"/>
+                <circle cx="90" cy="110" r="34" fill="none" stroke="#ef4444" stroke-width="4" opacity="0.7"/>
+                <line x1="56" y1="110" x2="124" y2="110" stroke="#ef4444" stroke-width="4" opacity="0.7"/>
+                <circle cx="90" cy="110" r="9" fill="#0f172a" stroke="#ef4444" stroke-width="4"/>
+                <text x="90" y="175" fill="#f8fafc" font-family="sans-serif" font-size="13" font-weight="bold" text-anchor="middle">${safeTitle}</text>
+                <text x="90" y="198" fill="#94a3b8" font-family="sans-serif" font-size="11" text-anchor="middle">${safeCode}</text>
+            </svg>`;
+            return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+        }
+
+        function handleTriCardImgError(img) {
+            if (!img) return;
+            const fallbackUrl = img.dataset.fallbackUrl;
+            if (fallbackUrl && img.src !== fallbackUrl && !img.dataset.triedAltLang) {
+                img.dataset.triedAltLang = '1';
+                img.src = fallbackUrl;
+                return;
+            }
+            const nameEl = document.getElementById('tri-card-name');
+            const cardName = nameEl ? nameEl.textContent : 'Carte';
+            img.onerror = null;
+            img.src = buildFallbackCardSvg(cardName, `${String(state.triSetId || '').toUpperCase()} #${state.triCardNumber}`);
+        }
 
         function saveAppStateToStorage() {
             try {
-                const payload = {
-                    triLang: state.triLang,
-                    triSetId: state.triSetId,
+                const snapshot = {
                     isValueHidden: state.isValueHidden,
                     binderCards: state.binderCards,
                     startedSets: state.startedSets,
+                    triLang: state.triLang,
+                    triSetId: state.triSetId,
+                    triCardNumber: state.triCardNumber,
                     pseudo: state.pseudo,
                     friendCode: state.friendCode,
                     followedFriends: state.followedFriends,
                     cloudAccount: state.cloudAccount
                 };
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
             } catch (err) {
                 console.warn('Sauvegarde locale indisponible:', err);
             }
@@ -997,414 +1301,328 @@
                 if (!raw) return;
                 const saved = JSON.parse(raw);
                 if (!saved || typeof saved !== 'object') return;
-                if (saved.triLang && langLabels[saved.triLang]) state.triLang = saved.triLang;
-                if (saved.triSetId) state.triSetId = String(saved.triSetId);
                 if (typeof saved.isValueHidden === 'boolean') state.isValueHidden = saved.isValueHidden;
                 if (Array.isArray(saved.binderCards)) state.binderCards = saved.binderCards;
                 if (Array.isArray(saved.startedSets)) state.startedSets = saved.startedSets;
-                if (saved.pseudo) state.pseudo = String(saved.pseudo);
-                if (saved.friendCode) state.friendCode = String(saved.friendCode);
+                if (saved.triLang && langOrder.includes(saved.triLang)) state.triLang = saved.triLang;
+                if (saved.triSetId) state.triSetId = saved.triSetId;
+                if (Number(saved.triCardNumber) >= 1) state.triCardNumber = Number(saved.triCardNumber);
+                if (saved.pseudo) state.pseudo = saved.pseudo;
+                if (saved.friendCode) state.friendCode = saved.friendCode;
                 if (Array.isArray(saved.followedFriends)) state.followedFriends = saved.followedFriends;
-                if (saved.cloudAccount) state.cloudAccount = String(saved.cloudAccount);
+                if (saved.cloudAccount) state.cloudAccount = saved.cloudAccount;
             } catch (err) {
-                console.warn('Lecture sauvegarde locale impossible:', err);
+                console.warn('Lecture sauvegarde locale:', err);
             }
         }
 
-        const langLabels = {
-            fr: '🇫🇷 FR',
-            en: '🇺🇸 EN',
-            ja: '🇯🇵 JAP',
-            ko: '🇰🇷 COR'
-        };
+        function syncStockCountersAndSets() {
+            const cards = Array.isArray(state.binderCards) ? state.binderCards : [];
+            const totalCopies = cards.reduce((acc, c) => acc + Math.max(1, Number(c.qty) || 1), 0);
+            const uniqueRefs = cards.length;
+            const duplicateRefs = cards.filter((c) => (Number(c.qty) || 1) >= 2).length;
 
-        const setsCacheByLang = {
-            fr: [],
-            en: [],
-            ja: [],
-            ko: []
-        };
+            cardModes[0].count = totalCopies;
+            cardModes[1].count = uniqueRefs;
+            cardModes[2].count = duplicateRefs;
 
-        const setDetailsCache = {};
-        const cardDetailsCache = {};
-        const triSessionDrafts = {};
-        let triRenderToken = 0;
-
-        const fallbackSets = [
-            { id: 'me05', name: 'Nuit Noire', cardCount: { official: 120, total: 120 } },
-            { id: 'sv06.5', name: 'Éveil des Légendes', cardCount: { official: 162, total: 162 } },
-            { id: 'swsh3', name: 'Flammes Éternelles', cardCount: { official: 189, total: 189 } }
-        ];
-
-        const fallbackCards = {
-            1: { name: 'Tropius', rarity: 'Commune', price: 0.03 },
-            117: { name: 'Morpeko-ex', rarity: 'Illustration spéciale rare', price: 44.20 }
-        };
-
-        function formatEuro(amount) {
-            return `${Number(amount || 0).toFixed(2).replace('.', ',')} €`;
-        }
-
-        function normalizeRarityLabel(rawRarity) {
-            const raw = String(rawRarity || '').trim();
-            if (!raw) return 'Commune';
-            const lower = raw.toLowerCase();
-            if (lower === 'none' || lower === 'null' || lower === 'undefined') return 'Commune';
-            if (lower.includes('special illustration') || lower.includes('illustration spéciale') || lower.includes('sar')) {
-                return 'Illustration spéciale rare';
-            }
-            if (lower.includes('hyper')) return 'Hyper rare';
-            if (lower.includes('double rare') || lower === 'rr') return 'Double rare';
-            if (lower.includes('illustration rare') || lower === 'ar') return 'Illustration rare';
-            if (lower.includes('ultra')) return 'Ultra rare';
-            if (lower.includes('common') || lower === 'commune') return 'Commune';
-            if (lower.includes('uncommon') || lower === 'peu commune') return 'Peu commune';
-            if (lower.includes('rare')) return 'Rare';
-            return raw;
-        }
-
-        function computeEstimatedPrice(rarityText, cardNumber) {
-            const r = (rarityText || '').toLowerCase();
-            if (r.includes('special illustration') || r.includes('illustration spéciale') || r.includes('hyper')) {
-                return Number((28 + (cardNumber % 25) * 1.4).toFixed(2));
-            }
-            if (r.includes('ultra') || r.includes('ex') || r.includes('vmax') || r.includes('vstar')) {
-                return Number((6.5 + (cardNumber % 14) * 1.1).toFixed(2));
-            }
-            if (r.includes('illustration') || r.includes('art rare') || r.includes('rare')) {
-                return Number((1.2 + (cardNumber % 8) * 0.65).toFixed(2));
-            }
-            return 0.03;
-        }
-
-        function extractCardmarketPricing(fullCard, rarityText, cardNumber) {
-            const cm = fullCard && fullCard.pricing && fullCard.pricing.cardmarket
-                ? fullCard.pricing.cardmarket
-                : null;
-
-            const pickPositiveNumber = (candidates) => {
-                for (const val of candidates) {
-                    const num = Number(val);
-                    if (Number.isFinite(num) && num > 0) {
-                        return Number(num.toFixed(2));
-                    }
+            const setMap = new Map();
+            cards.forEach((c) => {
+                if (!c.setId) return;
+                if (!setMap.has(c.setId)) {
+                    setMap.set(c.setId, {
+                        id: c.setId,
+                        setCode: (c.setCode || String(c.setId)).toUpperCase(),
+                        setTitle: c.setTitle || String(c.setId).toUpperCase(),
+                        name: c.setName || `${c.setTitle || c.setId} (${c.setTotal || 120} cartes)`,
+                        totalCards: c.setTotal || 120,
+                        count: 0,
+                        uniqueNumbers: new Set(),
+                        value: 0
+                    });
                 }
-                return null;
-            };
+                const entry = setMap.get(c.setId);
+                const qty = Math.max(1, Number(c.qty) || 1);
+                entry.count += qty;
+                entry.uniqueNumbers.add(c.number);
+                entry.value = Number((entry.value + ((Number(c.price) || 0) * qty)).toFixed(2));
+            });
 
-            const fallbackNormal = computeEstimatedPrice(rarityText, cardNumber);
+            state.startedSets = Array.from(setMap.values()).map((entry) => ({
+                id: entry.id,
+                setCode: entry.setCode,
+                setTitle: entry.setTitle,
+                name: entry.name,
+                totalCards: entry.totalCards,
+                count: entry.count,
+                uniqueCards: entry.uniqueNumbers.size,
+                value: entry.value
+            }));
 
-            if (cm && typeof cm === 'object') {
-                const normalPrice = pickPositiveNumber([
-                    cm.trend,
-                    cm.avg,
-                    cm.avg7,
-                    cm.avg30,
-                    cm.low
-                ]);
+            const setsCountEl = document.getElementById('home-sets-count');
+            if (setsCountEl) setsCountEl.textContent = String(state.startedSets.length);
 
-                const reversePrice = pickPositiveNumber([
-                    cm['trend-holo'],
-                    cm['avg-holo'],
-                    cm['avg7-holo'],
-                    cm['avg30-holo'],
-                    cm['low-holo'],
-                    normalPrice ? Number(Math.max(0.03, normalPrice * 1.15).toFixed(2)) : null
-                ]);
+            const triBadge = document.getElementById('tri-list-badge');
+            if (triBadge) triBadge.textContent = String(totalCopies);
 
-                if (normalPrice !== null) {
-                    return {
-                        normalPrice,
-                        reversePrice: reversePrice !== null ? reversePrice : normalPrice,
-                        source: 'Cardmarket',
-                        updatedAt: cm.updated || null
-                    };
-                }
-            }
-
-            return {
-                normalPrice: fallbackNormal,
-                reversePrice: Number(Math.max(0.03, fallbackNormal * 1.15).toFixed(2)),
-                source: 'Estimation',
-                updatedAt: null
-            };
+            recomputeEstimatedValueFromBinder();
+            renderCardTile();
+            renderValueTile();
+            updateRadarBadgeCount();
+            saveAppStateToStorage();
+            pushStateToFirestore();
         }
 
-        function hasReverseVariant(cardName, rarityText, apiVariants) {
-            if (apiVariants && typeof apiVariants === 'object') {
-                if (typeof apiVariants.reverse === 'boolean') {
-                    return apiVariants.reverse;
-                }
-                const keys = Object.keys(apiVariants);
-                if (keys.length > 0) {
-                    return Boolean(apiVariants.reverse);
-                }
+        function syncLangBadges() {
+            const currentLabel = langLabels[state.triLang] || '🇫🇷 FR';
+            const homeBadge = document.getElementById('home-lang-badge');
+            if (homeBadge) {
+                homeBadge.textContent = `Base ${currentLabel} • JAP • COR • EN`;
             }
-
-            const nameLower = String(cardName || '').toLowerCase();
-            const rarityLower = String(rarityText || '').toLowerCase();
-
-            if (/(?:^|[\s-])ex(?=$|[\s-])/i.test(nameLower)) {
-                return false;
+            const triSelect = document.getElementById('tri-lang-select');
+            if (triSelect) triSelect.value = state.triLang;
+            const apiStatus = document.getElementById('tri-api-status');
+            if (apiStatus) {
+                const setsCount = (loadedSetsCache[state.triLang] || defaultSetsByLang[state.triLang] || []).length;
+                apiStatus.textContent = `${setsCount} séries • Cardmarket (${state.triLang.toUpperCase()})`;
             }
+        }
 
-            const nonReverseKeywords = [
-                'hyper',
-                'secret',
-                'secrète',
-                'secrete',
-                'special',
-                'spéciale',
-                'speciale',
-                'ultra',
-                'double rare',
-                'illustration',
-                'full art',
-                'rainbow',
-                'gold',
-                'vmax',
-                'vstar',
-                'v-union',
-                'radiant',
-                'prism',
-                'ace spec',
-                'shiny'
-            ];
+        function cycleTriLang() {
+            const idx = langOrder.indexOf(state.triLang);
+            state.triLang = langOrder[(idx + 1) % langOrder.length];
+            syncLangBadges();
+            populateSetsSelectForCurrentLang();
+            saveAppStateToStorage();
+        }
 
-            if (nonReverseKeywords.some((kw) => rarityLower.includes(kw))) {
-                return false;
-            }
-
-            return true;
+        function onTriLangChange(newLang) {
+            if (!langOrder.includes(newLang)) return;
+            state.triLang = newLang;
+            syncLangBadges();
+            populateSetsSelectForCurrentLang();
+            saveAppStateToStorage();
         }
 
         async function fetchSetsForLang(lang) {
-            const safeLang = langLabels[lang] ? lang : 'fr';
-            if (Array.isArray(setsCacheByLang[safeLang]) && setsCacheByLang[safeLang].length > 0) {
-                return setsCacheByLang[safeLang];
+            if (Array.isArray(loadedSetsCache[lang]) && loadedSetsCache[lang].length > 0) {
+                return loadedSetsCache[lang];
             }
+            const fallbackList = defaultSetsByLang[lang] || defaultSetsByLang.fr;
             try {
-                const res = await fetch(`https://api.tcgdex.net/v2/${safeLang}/sets`);
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const data = await res.json();
-                if (Array.isArray(data) && data.length > 0) {
-                    setsCacheByLang[safeLang] = data;
-                    return data;
+                const resp = await fetch(`https://api.tcgdex.net/v2/${lang}/sets`);
+                if (!resp.ok) throw new Error('HTTP ' + resp.status);
+                const rawSets = await resp.json();
+                if (Array.isArray(rawSets) && rawSets.length > 0) {
+                    const normalized = rawSets.slice().reverse().map((s) => {
+                        const total = (s.cardCount && (s.cardCount.official || s.cardCount.total)) || 120;
+                        return {
+                            id: s.id,
+                            serieId: (s.serie && s.serie.id) || '',
+                            code: String(s.id || '').toUpperCase(),
+                            title: s.name || String(s.id || '').toUpperCase(),
+                            totalCards: total
+                        };
+                    });
+                    loadedSetsCache[lang] = normalized;
+                    return normalized;
                 }
             } catch (err) {
-                console.warn('TCGdex sets fallback:', err);
+                console.warn(`Chargement séries TCGdex (${lang}) repli local:`, err);
             }
-            return fallbackSets;
+            loadedSetsCache[lang] = fallbackList;
+            return fallbackList;
         }
 
-        async function fetchSetDetails(lang, setId) {
-            const key = `${lang}:${setId}`;
-            if (setDetailsCache[key]) return setDetailsCache[key];
-            try {
-                const res = await fetch(`https://api.tcgdex.net/v2/${lang}/sets/${encodeURIComponent(setId)}`);
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const data = await res.json();
-                setDetailsCache[key] = data;
-                return data;
-            } catch (err) {
-                console.warn('TCGdex set details fallback:', err);
-                return null;
+        async function populateSetsSelectForCurrentLang() {
+            const select = document.getElementById('tri-set-select');
+            const sets = await fetchSetsForLang(state.triLang);
+            syncLangBadges();
+            if (!select) return;
+
+            const q = triSetSearchQuery.trim().toLowerCase();
+            const filtered = q
+                ? sets.filter((s) => s.title.toLowerCase().includes(q) || s.code.toLowerCase().includes(q) || s.id.toLowerCase().includes(q))
+                : sets;
+            const listToRender = filtered.length > 0 ? filtered : sets;
+
+            select.innerHTML = listToRender.map((s) =>
+                `<option value="${s.id}">${s.title} (${s.totalCards} cartes)</option>`
+            ).join('');
+
+            if (listToRender.some((s) => s.id === state.triSetId)) {
+                select.value = state.triSetId;
+            } else if (listToRender.length > 0) {
+                state.triSetId = listToRender[0].id;
+                select.value = state.triSetId;
+            }
+
+            const modalTri = document.getElementById('modal-tri-express');
+            if (modalTri && !modalTri.classList.contains('hidden')) {
+                renderTriExpressScreen();
             }
         }
 
-        async function fetchCardFullData(lang, cardId, forceRefresh = false) {
-            const safeLang = langLabels[lang] ? lang : 'fr';
-            const cardKey = `${safeLang}:${cardId}`;
-            if (!forceRefresh && cardDetailsCache[cardKey]) {
-                return cardDetailsCache[cardKey];
-            }
-            try {
-                const res = await fetch(`https://api.tcgdex.net/v2/${safeLang}/cards/${encodeURIComponent(cardId)}`);
-                if (res.ok) {
-                    const fullCard = await res.json();
-                    cardDetailsCache[cardKey] = fullCard;
-                    return fullCard;
-                }
-            } catch (err) {
-                console.warn('TCGdex card detail fallback:', err);
-            }
-            return null;
+        function onTriSetSearchInput(value) {
+            triSetSearchQuery = String(value || '');
+            const clearBtn = document.getElementById('tri-set-search-clear');
+            if (clearBtn) clearBtn.classList.toggle('hidden', triSetSearchQuery.trim().length === 0);
+            populateSetsSelectForCurrentLang();
         }
 
-        async function resolveCardData(lang, setId, cardNumber, forceRefresh = false) {
-            const setsList = await fetchSetsForLang(lang);
-            const currentSet = setsList.find((s) => s.id === setId) || setsList[0] || fallbackSets[0];
-            const setDetails = await fetchSetDetails(lang, currentSet.id);
+        function clearTriSetSearch() {
+            triSetSearchQuery = '';
+            const input = document.getElementById('tri-set-search-input');
+            const clearBtn = document.getElementById('tri-set-search-clear');
+            if (input) input.value = '';
+            if (clearBtn) clearBtn.classList.add('hidden');
+            populateSetsSelectForCurrentLang();
+        }
 
-            const apiCards = Array.isArray(setDetails && setDetails.cards) ? setDetails.cards : [];
-            const officialTotal = (setDetails && setDetails.cardCount && (setDetails.cardCount.official || setDetails.cardCount.total))
-                || (currentSet && currentSet.cardCount && (currentSet.cardCount.official || currentSet.cardCount.total))
-                || apiCards.length
-                || 120;
-
-            const totalCardsInSet = Math.max(officialTotal, apiCards.length);
-            const requestedNum = Math.max(1, parseInt(cardNumber, 10) || 1);
-            const safeNum = Math.min(totalCardsInSet, requestedNum);
-            const paddedNum = String(safeNum).padStart(3, '0');
-
-            const matchedBrief = apiCards.find((c) => {
-                const localId = String(c.localId || '').replace(/^0+/, '') || '0';
-                return localId === String(safeNum) || String(c.localId) === String(safeNum) || String(c.localId) === paddedNum;
-            }) || apiCards[safeNum - 1] || null;
-
-            const resolvedCardId = (matchedBrief && matchedBrief.id) || `${currentSet.id}-${safeNum}`;
-            let fullCard = null;
-
-            if (matchedBrief && matchedBrief.id) {
-                fullCard = await fetchCardFullData(lang, matchedBrief.id, forceRefresh);
-            }
-            if (!fullCard && lang !== 'en') {
-                fullCard = await fetchCardFullData('en', resolvedCardId, forceRefresh);
-            }
-
-            const fallback = fallbackCards[safeNum] || null;
-            const isSecretCard = safeNum > officialTotal;
-            const name = (fullCard && fullCard.name)
-                || (matchedBrief && matchedBrief.name)
-                || (fallback ? fallback.name : (isSecretCard ? `Carte secrète #${safeNum}` : `Carte #${safeNum}`));
-
-            const rarity = normalizeRarityLabel(
-                (fullCard && fullCard.rarity)
-                || (fallback ? fallback.rarity : (isSecretCard ? 'Secrète' : 'Commune'))
-            );
-
-            const pricingInfo = extractCardmarketPricing(fullCard, rarity, safeNum);
-            const price = (fallback && setId === 'me05' && lang === 'fr' && pricingInfo.source !== 'Cardmarket')
-                ? fallback.price
-                : pricingInfo.normalPrice;
-            const reversePrice = pricingInfo.reversePrice;
-
-            const baseImg = (fullCard && fullCard.image) || (matchedBrief && matchedBrief.image) || '';
-            const localIdForAsset = (matchedBrief && matchedBrief.localId) ? matchedBrief.localId : safeNum;
-            const imgUrl = baseImg
-                ? `${baseImg}/high.webp`
-                : `https://assets.tcgdex.net/${lang}/${currentSet.id}/${localIdForAsset}/high.webp`;
-
-            const variants = (fullCard && fullCard.variants && typeof fullCard.variants === 'object')
-                ? fullCard.variants
-                : null;
-            const canReverse = hasReverseVariant(name, rarity, variants);
-
-            return {
-                setId: currentSet.id,
-                setCode: String(currentSet.id || '').toUpperCase(),
-                setTitle: currentSet.name,
-                setName: `${currentSet.name} (${totalCardsInSet} cartes)`,
-                total: totalCardsInSet,
-                number: safeNum,
-                formattedNum: `#${paddedNum}`,
-                cardId: (fullCard && fullCard.id) || resolvedCardId,
-                name,
-                rarity,
-                price,
-                reversePrice,
-                priceSource: pricingInfo.source,
-                imgUrl,
-                variants,
-                hasReverse: canReverse
+        function getActiveSetMetadata(lang, setId) {
+            const pool = loadedSetsCache[lang] || defaultSetsByLang[lang] || defaultSetsByLang.fr;
+            return pool.find((s) => s.id === setId) || pool[0] || {
+                id: setId || 'me05',
+                serieId: 'me',
+                code: String(setId || 'ME05').toUpperCase(),
+                title: 'Nuit Noire',
+                totalCards: 120
             };
         }
 
-        function buildFallbackCardSvg(labelText, subText) {
-            return `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="180" height="250" viewBox="0 0 180 250"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1e293b"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><rect width="180" height="250" rx="14" fill="url(#g)" stroke="#475569" stroke-width="3"/><circle cx="90" cy="95" r="34" fill="#ef4444" stroke="#0b0f19" stroke-width="4"/><path d="M56 95 H124" stroke="#0b0f19" stroke-width="4"/><circle cx="90" cy="95" r="10" fill="#ffffff" stroke="#0b0f19" stroke-width="4"/><text x="90" y="165" text-anchor="middle" fill="#f8fafc" font-family="Arial,sans-serif" font-size="14" font-weight="bold">${labelText}</text><text x="90" y="190" text-anchor="middle" fill="#94a3b8" font-family="Arial,sans-serif" font-size="11">${subText}</text></svg>`)}`;
+        function extractCardmarketPrices(fullCard, rarityText) {
+            const cm = fullCard && fullCard.pricing && fullCard.pricing.cardmarket;
+            if (cm && typeof cm === 'object') {
+                const normalTrend = Number(cm.trend || cm.avg || cm.avg7 || cm.avg30 || cm.low || 0);
+                const holoTrend = Number(cm['trend-holo'] || cm['avg-holo'] || cm['avg7-holo'] || cm['avg30-holo'] || cm['low-holo'] || 0);
+                if (normalTrend > 0 || holoTrend > 0) {
+                    const basePrice = normalTrend > 0 ? normalTrend : holoTrend;
+                    const revPrice = holoTrend > 0 ? holoTrend : Number((basePrice * 1.6 + 0.05).toFixed(2));
+                    return {
+                        price: Number(Math.max(0.03, basePrice).toFixed(2)),
+                        reversePrice: Number(Math.max(0.03, revPrice).toFixed(2)),
+                        fromApi: true
+                    };
+                }
+            }
+            const r = String(rarityText || '').toLowerCase();
+            let est = 0.03;
+            if (r.includes('spéciale') || r.includes('special') || r.includes('hyper') || r.includes('secrète') || r.includes('secret')) est = 18.50;
+            else if (r.includes('ultra') || r.includes('ex') || r.includes('illustration')) est = 4.90;
+            else if (r.includes('holo')) est = 0.45;
+            else if (r.includes('rare')) est = 0.25;
+            else if (r.includes('peu commune') || r.includes('uncommon')) est = 0.05;
+            return {
+                price: est,
+                reversePrice: Number((est + 0.05).toFixed(2)),
+                fromApi: false
+            };
         }
 
-        function handleTriCardImgError(img) {
-            const num = state.triCardNumber || 1;
-            const step = Number(img.dataset.fallbackStep || '0');
-            const currentSrc = img.src || '';
+        async function resolveCardData(lang, setId, cardNumber, forceRefresh = false) {
+            const num = Math.max(1, parseInt(cardNumber, 10) || 1);
+            const cacheKey = `${lang}:${setId}:${num}`;
+            if (!forceRefresh && cardDataCache[cacheKey]) {
+                return cardDataCache[cacheKey];
+            }
 
-            const fallbacks = [
-                currentSrc.endsWith('/high.webp') ? currentSrc.replace('/high.webp', '/high.png') : '',
-                `https://assets.tcgdex.net/en/${state.triSetId}/${num}/high.webp`,
-                buildFallbackCardSvg(`Carte #${num}`, langLabels[state.triLang] || 'FR')
-            ].filter(Boolean);
+            const setMeta = getActiveSetMetadata(lang, setId);
+            const formattedNum = `#${String(num).padStart(3, '0')}`;
+            const serieSegment = setMeta.serieId ? `${setMeta.serieId}/` : '';
+            const defaultImgUrl = `https://assets.tcgdex.net/${lang}/${serieSegment}${setId}/${num}/high.webp`;
+            const fallbackImgUrl = `https://assets.tcgdex.net/en/${serieSegment}${setId}/${num}/high.webp`;
 
-            if (step < fallbacks.length) {
-                img.dataset.fallbackStep = String(step + 1);
-                img.src = fallbacks[step];
+            try {
+                const resp = await fetch(`https://api.tcgdex.net/v2/${lang}/sets/${setId}/${num}`);
+                if (!resp.ok) throw new Error('Carte introuvable');
+                const fullCard = await resp.json();
+                const rarity = fullCard.rarity || 'Commune';
+                const pricing = extractCardmarketPrices(fullCard, rarity);
+                const variantsObj = fullCard.variants && typeof fullCard.variants === 'object' ? fullCard.variants : null;
+                const hasReverse = variantsObj ? Boolean(variantsObj.reverse) : !/ex|ultra|hyper|illustration|secrète/i.test(rarity);
+                const imgBase = fullCard.image ? `${fullCard.image}/high.webp` : defaultImgUrl;
+
+                const resolved = {
+                    cardId: fullCard.id || `${setId}-${num}`,
+                    lang,
+                    setId,
+                    setCode: setMeta.code,
+                    setTitle: setMeta.title,
+                    setName: `${setMeta.title} (${setMeta.totalCards} cartes)`,
+                    setTotal: setMeta.totalCards,
+                    number: num,
+                    formattedNum,
+                    name: fullCard.name || `Carte #${num}`,
+                    rarity,
+                    hasReverse,
+                    price: pricing.price,
+                    reversePrice: pricing.reversePrice,
+                    imgUrl: imgBase,
+                    fallbackImgUrl
+                };
+                cardDataCache[cacheKey] = resolved;
+                return resolved;
+            } catch (err) {
+                const pricing = extractCardmarketPrices(null, 'Commune');
+                const fallbackData = {
+                    cardId: `${setId}-${num}`,
+                    lang,
+                    setId,
+                    setCode: setMeta.code,
+                    setTitle: setMeta.title,
+                    setName: `${setMeta.title} (${setMeta.totalCards} cartes)`,
+                    setTotal: setMeta.totalCards,
+                    number: num,
+                    formattedNum,
+                    name: num === 1 && setId === 'me05' ? 'Tropius' : `Carte #${num}`,
+                    rarity: 'Commune',
+                    hasReverse: true,
+                    price: pricing.price,
+                    reversePrice: pricing.reversePrice,
+                    imgUrl: defaultImgUrl,
+                    fallbackImgUrl
+                };
+                cardDataCache[cacheKey] = fallbackData;
+                return fallbackData;
             }
         }
 
-        function getTriDraftKey(lang, setId, cardNumber) {
-            return `${lang || state.triLang}:${setId || state.triSetId}:${cardNumber || state.triCardNumber}`;
+        function getDraftKey(lang, setId, number) {
+            return `${lang}:${setId}:${number}`;
+        }
+
+        function saveCurrentTriDraft(cardMeta) {
+            if (!cardMeta) return;
+            const key = getDraftKey(cardMeta.lang || state.triLang, cardMeta.setId || state.triSetId, cardMeta.number || state.triCardNumber);
+            if (state.triQtyNormal <= 0 && state.triQtyReverse <= 0) {
+                delete triSessionDrafts[key];
+                return;
+            }
+            triSessionDrafts[key] = {
+                ...cardMeta,
+                qtyNormal: state.triQtyNormal,
+                qtyReverse: cardMeta.hasReverse === false ? 0 : state.triQtyReverse
+            };
+        }
+
+        function loadTriDraftForCard(lang, setId, number) {
+            const draft = triSessionDrafts[getDraftKey(lang, setId, number)];
+            if (draft) {
+                state.triQtyNormal = Math.max(0, Number(draft.qtyNormal) || 0);
+                state.triQtyReverse = Math.max(0, Number(draft.qtyReverse) || 0);
+            } else {
+                state.triQtyNormal = 0;
+                state.triQtyReverse = 0;
+            }
         }
 
         function resetTriQuantities() {
             state.triQtyNormal = 0;
             state.triQtyReverse = 0;
-        }
-
-        function saveCurrentTriDraft(cardMeta = null) {
-            const lang = state.triLang || 'fr';
-            const setId = (cardMeta && cardMeta.setId) || state.triSetId;
-            const number = (cardMeta && cardMeta.number) || state.triCardNumber || 1;
-            const key = getTriDraftKey(lang, setId, number);
-
-            const qN = Math.max(0, Number(state.triQtyNormal) || 0);
-            const qR = (cardMeta && cardMeta.hasReverse === false)
-                ? 0
-                : Math.max(0, Number(state.triQtyReverse) || 0);
-
-            if (qN === 0 && qR === 0) {
-                delete triSessionDrafts[key];
-                return;
-            }
-
-            const existing = triSessionDrafts[key] || {};
-            triSessionDrafts[key] = {
-                lang,
-                setId,
-                setCode: (cardMeta && cardMeta.setCode) || existing.setCode || String(setId).toUpperCase(),
-                setTitle: (cardMeta && cardMeta.setTitle) || existing.setTitle || setId,
-                setName: (cardMeta && cardMeta.setName) || existing.setName || `${setId} (120 cartes)`,
-                setTotal: (cardMeta && cardMeta.total) || existing.setTotal || 120,
-                number,
-                formattedNum: (cardMeta && cardMeta.formattedNum) || existing.formattedNum || `#${String(number).padStart(3, '0')}`,
-                cardId: (cardMeta && cardMeta.cardId) || existing.cardId || `${setId}-${number}`,
-                name: (cardMeta && cardMeta.name) || existing.name || `Carte #${number}`,
-                price: (cardMeta && typeof cardMeta.price === 'number') ? cardMeta.price : (existing.price || 0.03),
-                reversePrice: (cardMeta && typeof cardMeta.reversePrice === 'number') ? cardMeta.reversePrice : (existing.reversePrice || 0.03),
-                imgUrl: (cardMeta && cardMeta.imgUrl) || existing.imgUrl || `https://assets.tcgdex.net/${lang}/${setId}/${number}/high.webp`,
-                hasReverse: cardMeta && typeof cardMeta.hasReverse === 'boolean' ? cardMeta.hasReverse : (existing.hasReverse !== false),
-                qtyNormal: qN,
-                qtyReverse: qR
-            };
-        }
-
-        function loadTriDraftForCard(cardMeta) {
-            if (!cardMeta) {
-                resetTriQuantities();
-                return;
-            }
-            const key = getTriDraftKey(state.triLang, cardMeta.setId, cardMeta.number);
-            const draft = triSessionDrafts[key];
-            if (draft) {
-                state.triQtyNormal = Math.max(0, Number(draft.qtyNormal) || 0);
-                state.triQtyReverse = cardMeta.hasReverse === false ? 0 : Math.max(0, Number(draft.qtyReverse) || 0);
-            } else {
-                resetTriQuantities();
-            }
-        }
-
-        function getPendingSessionStats() {
-            const drafts = Object.values(triSessionDrafts);
-            let totalCopies = 0;
-            let cardSlots = 0;
-            drafts.forEach((d) => {
-                const qN = Math.max(0, Number(d.qtyNormal) || 0);
-                const qR = d.hasReverse === false ? 0 : Math.max(0, Number(d.qtyReverse) || 0);
-                if (qN + qR > 0) {
-                    cardSlots += 1;
-                    totalCopies += qN + qR;
-                }
-            });
-            return { totalCopies, cardSlots };
+            const qNEl = document.getElementById('tri-qty-normal');
+            const qREl = document.getElementById('tri-qty-reverse');
+            if (qNEl) qNEl.textContent = '0';
+            if (qREl) qREl.textContent = '0';
         }
 
         async function openTriExpressModal() {
@@ -1414,155 +1632,21 @@
             if (feedback) feedback.textContent = '';
             syncLangBadges();
             await populateSetsSelectForCurrentLang();
-            const cardMeta = await resolveCardData(state.triLang, state.triSetId, state.triCardNumber);
-            loadTriDraftForCard(cardMeta);
-            renderTriExpressScreen();
+            loadTriDraftForCard(state.triLang, state.triSetId, state.triCardNumber);
+            await renderTriExpressScreen();
         }
 
         async function onTriSetChange() {
+            const prevCard = await resolveCardData(state.triLang, state.triSetId, state.triCardNumber);
+            saveCurrentTriDraft(prevCard);
             const select = document.getElementById('tri-set-select');
-            if (!select || !select.value) return;
-            saveCurrentTriDraft();
-            state.triSetId = select.value;
+            if (select && select.value) {
+                state.triSetId = select.value;
+            }
             state.triCardNumber = 1;
-            const feedback = document.getElementById('tri-feedback-msg');
-            if (feedback) feedback.textContent = '';
-            const cardMeta = await resolveCardData(state.triLang, state.triSetId, state.triCardNumber);
-            loadTriDraftForCard(cardMeta);
-            renderTriExpressScreen();
-        }
-
-        async function onTriNumberInput(rawValue) {
-            const cleaned = String(rawValue || '').replace(/\D+/g, '');
-            if (!cleaned) return;
-            const parsed = Math.max(1, parseInt(cleaned, 10) || 1);
-            if (parsed === state.triCardNumber) return;
-            saveCurrentTriDraft();
-            state.triCardNumber = parsed;
-            const cardMeta = await resolveCardData(state.triLang, state.triSetId, state.triCardNumber);
-            state.triCardNumber = cardMeta.number;
-            loadTriDraftForCard(cardMeta);
-            renderTriExpressScreen();
-        }
-
-        function syncLangBadges() {
-            const homeBadge = document.getElementById('home-lang-badge');
-            const triLangSelect = document.getElementById('tri-lang-select');
-            if (homeBadge) {
-                homeBadge.textContent = `Base ${langLabels[state.triLang] || '🇫🇷 FR'} • JAP • COR • EN`;
-            }
-            if (triLangSelect && triLangSelect.value !== state.triLang) {
-                triLangSelect.value = state.triLang;
-            }
-        }
-
-        function cycleTriLang() {
-            const order = ['fr', 'ja', 'ko', 'en'];
-            const nextIndex = (order.indexOf(state.triLang) + 1) % order.length;
-            onTriLangChange(order[nextIndex]);
-        }
-
-        async function onTriLangChange(newLang) {
-            if (!langLabels[newLang]) return;
-            saveCurrentTriDraft();
-            state.triLang = newLang;
-            const searchInput = document.getElementById('tri-set-search-input');
-            if (searchInput) searchInput.value = '';
-            const clearBtn = document.getElementById('tri-set-search-clear');
-            if (clearBtn) clearBtn.classList.add('hidden');
-            syncLangBadges();
-            await populateSetsSelectForCurrentLang();
-            const cardMeta = await resolveCardData(state.triLang, state.triSetId, state.triCardNumber);
-            loadTriDraftForCard(cardMeta);
-            renderTriExpressScreen();
-        }
-
-        function onTriSetSearchInput(rawQuery) {
-            const clearBtn = document.getElementById('tri-set-search-clear');
-            if (clearBtn) {
-                clearBtn.classList.toggle('hidden', !String(rawQuery || '').trim());
-            }
-            populateSetsSelectForCurrentLang(rawQuery);
-        }
-
-        function clearTriSetSearch() {
-            const searchInput = document.getElementById('tri-set-search-input');
-            if (searchInput) searchInput.value = '';
-            const clearBtn = document.getElementById('tri-set-search-clear');
-            if (clearBtn) clearBtn.classList.add('hidden');
-            populateSetsSelectForCurrentLang('');
-        }
-
-        async function populateSetsSelectForCurrentLang(filterQuery = null) {
-            const select = document.getElementById('tri-set-select');
-            const statusEl = document.getElementById('tri-api-status');
-            const searchInput = document.getElementById('tri-set-search-input');
-            const activeQuery = (filterQuery !== null ? filterQuery : (searchInput ? searchInput.value : '')).trim().toLowerCase();
-
-            if (statusEl) statusEl.textContent = `TCGdex • Cardmarket (${langLabels[state.triLang]})`;
-
-            const setsList = await fetchSetsForLang(state.triLang);
-            const filteredSets = activeQuery
-                ? setsList.filter((s) => {
-                    const nameMatch = String(s.name || '').toLowerCase().includes(activeQuery);
-                    const idMatch = String(s.id || '').toLowerCase().includes(activeQuery);
-                    return nameMatch || idMatch;
-                })
-                : setsList;
-
-            const prevSetId = state.triSetId;
-            if (filteredSets.length > 0 && !filteredSets.some((s) => s.id === state.triSetId)) {
-                state.triSetId = filteredSets[0].id;
-            } else if (!activeQuery && !setsList.some((s) => s.id === state.triSetId) && setsList[0]) {
-                state.triSetId = setsList[0].id;
-            }
-
-            if (select) {
-                if (filteredSets.length === 0) {
-                    select.innerHTML = `<option value="" class="bg-slate-900">Aucune collection trouvée</option>`;
-                } else {
-                    select.innerHTML = filteredSets.map((s) => {
-                        const total = (s.cardCount && (s.cardCount.official || s.cardCount.total)) || '';
-                        const label = total ? `${s.name} (${total} cartes)` : s.name;
-                        return `<option value="${s.id}" class="bg-slate-900">${label}</option>`;
-                    }).join('');
-                    select.value = state.triSetId;
-                }
-            }
-
-            if (statusEl) {
-                const langTag = (langLabels[state.triLang] || 'FR').split(' ').pop();
-                statusEl.textContent = activeQuery
-                    ? `${filteredSets.length} / ${setsList.length} séries (${langTag})`
-                    : `${setsList.length} séries • Cardmarket (${langTag})`;
-            }
-
-            if (filteredSets.length > 0 && state.triSetId !== prevSetId) {
-                const nextMeta = await resolveCardData(state.triLang, state.triSetId, state.triCardNumber);
-                state.triCardNumber = nextMeta.number;
-                loadTriDraftForCard(nextMeta);
-                renderTriExpressScreen();
-            }
-        }
-
-        async function stepTriCard(delta) {
-            saveCurrentTriDraft();
-            state.triCardNumber = Math.max(1, (state.triCardNumber || 1) + delta);
-            const nextMeta = await resolveCardData(state.triLang, state.triSetId, state.triCardNumber);
-            state.triCardNumber = nextMeta.number;
-            loadTriDraftForCard(nextMeta);
-            renderTriExpressScreen();
-        }
-
-        async function stepTriVariantQty(variant, delta) {
-            if (variant === 'reverse') {
-                state.triQtyReverse = Math.max(0, (state.triQtyReverse || 0) + delta);
-            } else {
-                state.triQtyNormal = Math.max(0, (state.triQtyNormal || 0) + delta);
-            }
-            const cardMeta = await resolveCardData(state.triLang, state.triSetId, state.triCardNumber);
-            saveCurrentTriDraft(cardMeta);
-            renderTriExpressScreen();
+            loadTriDraftForCard(state.triLang, state.triSetId, state.triCardNumber);
+            saveAppStateToStorage();
+            await renderTriExpressScreen();
         }
 
         function focusTriCardNumber() {
@@ -1573,123 +1657,91 @@
             }
         }
 
-        async function renderTriExpressScreen() {
-            const token = ++triRenderToken;
-            const card = await resolveCardData(state.triLang, state.triSetId, state.triCardNumber);
-            if (token !== triRenderToken) return;
+        async function onTriNumberInput(rawVal) {
+            const num = parseInt(rawVal, 10);
+            if (!Number.isFinite(num) || num < 1) return;
+            const prevCard = await resolveCardData(state.triLang, state.triSetId, state.triCardNumber);
+            saveCurrentTriDraft(prevCard);
+            state.triCardNumber = num;
+            loadTriDraftForCard(state.triLang, state.triSetId, state.triCardNumber);
+            saveAppStateToStorage();
+            await renderTriExpressScreen();
+        }
 
-            state.triCardNumber = card.number;
-            const reversePrice = Number(Math.max(0.03, card.reversePrice || card.price || 0.03).toFixed(2));
-            const pricePrefix = card.priceSource === 'Cardmarket' ? 'Cardmarket' : 'Est.';
-            const fmtPrice = (val) => `${pricePrefix} ${formatEuro(val)}`;
+        async function stepTriCard(delta) {
+            const prevCard = await resolveCardData(state.triLang, state.triSetId, state.triCardNumber);
+            saveCurrentTriDraft(prevCard);
+            const setMeta = getActiveSetMetadata(state.triLang, state.triSetId);
+            const maxCards = Math.max(1, Number(setMeta.totalCards) || 120);
+            let nextNum = (Number(state.triCardNumber) || 1) + delta;
+            if (nextNum < 1) nextNum = maxCards;
+            if (nextNum > maxCards) nextNum = 1;
+            state.triCardNumber = nextNum;
+            loadTriDraftForCard(state.triLang, state.triSetId, state.triCardNumber);
+            saveAppStateToStorage();
+            await renderTriExpressScreen();
+        }
+
+        async function stepTriVariantQty(variant, delta) {
+            if (variant === 'reverse') {
+                state.triQtyReverse = Math.max(0, (Number(state.triQtyReverse) || 0) + delta);
+            } else {
+                state.triQtyNormal = Math.max(0, (Number(state.triQtyNormal) || 0) + delta);
+            }
+            const qNEl = document.getElementById('tri-qty-normal');
+            const qREl = document.getElementById('tri-qty-reverse');
+            if (qNEl) qNEl.textContent = String(state.triQtyNormal);
+            if (qREl) qREl.textContent = String(state.triQtyReverse);
+
+            const currentCard = await resolveCardData(state.triLang, state.triSetId, state.triCardNumber);
+            saveCurrentTriDraft(currentCard);
+        }
+
+        async function renderTriExpressScreen() {
+            const card = await resolveCardData(state.triLang, state.triSetId, state.triCardNumber);
 
             const nameEl = document.getElementById('tri-card-name');
             const rarityEl = document.getElementById('tri-card-rarity');
-            const normalRarityEl = document.getElementById('tri-normal-rarity-label');
             const numInput = document.getElementById('tri-card-number-input');
             const totalEl = document.getElementById('tri-card-total');
-            const normalPriceEl = document.getElementById('tri-normal-price');
-            const reversePriceEl = document.getElementById('tri-reverse-price');
-            const reverseBoxEl = document.getElementById('tri-reverse-card-box');
-            const qtyNormalEl = document.getElementById('tri-qty-normal');
-            const qtyReverseEl = document.getElementById('tri-qty-reverse');
-            const listBadge = document.getElementById('tri-list-badge');
-            const normalStockEl = document.getElementById('tri-normal-in-stock');
-            const reverseStockEl = document.getElementById('tri-reverse-in-stock');
             const previewImg = document.getElementById('tri-card-preview-img');
-
-            const canHaveReverse = typeof card.hasReverse === 'boolean'
-                ? card.hasReverse
-                : hasReverseVariant(card.name, card.rarity, card.variants);
-            if (!canHaveReverse) {
-                state.triQtyReverse = 0;
-            }
+            const normalLabelEl = document.getElementById('tri-normal-rarity-label');
+            const normalPriceEl = document.getElementById('tri-normal-price');
+            const normalStockEl = document.getElementById('tri-normal-in-stock');
+            const reverseBox = document.getElementById('tri-reverse-card-box');
+            const reversePriceEl = document.getElementById('tri-reverse-price');
+            const reverseStockEl = document.getElementById('tri-reverse-in-stock');
+            const qNEl = document.getElementById('tri-qty-normal');
+            const qREl = document.getElementById('tri-qty-reverse');
 
             if (nameEl) nameEl.textContent = card.name;
             if (rarityEl) rarityEl.textContent = card.rarity;
-            if (normalRarityEl) normalRarityEl.textContent = card.rarity;
-            if (numInput && document.activeElement !== numInput) {
-                numInput.value = String(card.number);
-            }
-            if (totalEl) totalEl.textContent = `/ ${card.total}`;
-            if (normalPriceEl) normalPriceEl.textContent = fmtPrice(card.price);
-            if (reversePriceEl) reversePriceEl.textContent = fmtPrice(reversePrice);
-            if (reverseBoxEl) reverseBoxEl.classList.toggle('hidden', !canHaveReverse);
-            if (qtyNormalEl) qtyNormalEl.textContent = String(state.triQtyNormal || 0);
-            if (qtyReverseEl) qtyReverseEl.textContent = String(state.triQtyReverse || 0);
-
-            const totalSavedCards = state.binderCards.reduce((acc, item) => acc + (item.qty || 1), 0);
-            if (listBadge) listBadge.textContent = String(totalSavedCards);
-
-            const pending = getPendingSessionStats();
-            const validateBtn = document.querySelector('#modal-tri-express button[onclick="validateTriCardAddition()"]');
-            if (validateBtn) {
-                validateBtn.innerHTML = pending.totalCopies > 0
-                    ? `<i class="fa-solid fa-circle-plus"></i><span>Valider l'ajout au stock (${pending.totalCopies} carte${pending.totalCopies > 1 ? 's' : ''} • ${pending.cardSlots} réf.)</span>`
-                    : `<i class="fa-solid fa-circle-plus"></i><span>Valider l'ajout au stock</span>`;
-            }
-
-            const existingNormal = state.binderCards.find(
-                (item) => item.lang === state.triLang && item.setId === card.setId && item.number === card.number && item.variant === 'normal'
-            );
-            const existingReverse = state.binderCards.find(
-                (item) => item.lang === state.triLang && item.setId === card.setId && item.number === card.number && item.variant === 'reverse'
-            );
-            if (normalStockEl) normalStockEl.textContent = String(existingNormal ? existingNormal.qty : 0);
-            if (reverseStockEl) reverseStockEl.textContent = String(existingReverse ? existingReverse.qty : 0);
+            if (numInput && document.activeElement !== numInput) numInput.value = String(card.number);
+            if (totalEl) totalEl.textContent = `/ ${card.setTotal}`;
 
             if (previewImg) {
-                previewImg.alt = `Aperçu carte ${card.name} ${card.number}/${card.total}`;
-                previewImg.dataset.fallbackStep = '0';
+                delete previewImg.dataset.triedAltLang;
+                previewImg.dataset.fallbackUrl = card.fallbackImgUrl || '';
                 previewImg.src = card.imgUrl;
             }
-        }
 
-        function syncStockCountersAndSets() {
-            const totalCopies = state.binderCards.reduce((acc, item) => acc + (item.qty || 1), 0);
-            const uniqueEntries = state.binderCards.length;
-            const duplicateEntries = state.binderCards.filter((c) => (c.qty || 1) >= 2).length;
+            if (normalLabelEl) normalLabelEl.textContent = card.rarity;
+            if (normalPriceEl) normalPriceEl.textContent = `Cardmarket ${formatEuro(card.price)}`;
+            if (reversePriceEl) reversePriceEl.textContent = `Cardmarket ${formatEuro(card.reversePrice)}`;
 
-            cardModes[0].count = totalCopies;
-            cardModes[1].count = uniqueEntries;
-            cardModes[2].count = duplicateEntries;
+            const existingNormal = state.binderCards.find(
+                (c) => c.lang === card.lang && c.setId === card.setId && c.number === card.number && c.variant === 'normal'
+            );
+            const existingReverse = state.binderCards.find(
+                (c) => c.lang === card.lang && c.setId === card.setId && c.number === card.number && c.variant === 'reverse'
+            );
 
-            const updatedSets = [];
-            const seenSetIds = new Set();
+            if (normalStockEl) normalStockEl.textContent = String(existingNormal ? (existingNormal.qty || 1) : 0);
+            if (reverseStockEl) reverseStockEl.textContent = String(existingReverse ? (existingReverse.qty || 1) : 0);
+            if (reverseBox) reverseBox.classList.toggle('hidden', card.hasReverse === false);
 
-            state.binderCards.forEach((item) => {
-                if (!item.setId || seenSetIds.has(item.setId)) return;
-                seenSetIds.add(item.setId);
-                const setCards = state.binderCards.filter((c) => c.setId === item.setId);
-                const totalEx = setCards.reduce((acc, c) => acc + (c.qty || 1), 0);
-                const uniqueNumbers = new Set(setCards.map((c) => c.number)).size;
-                const setVal = Number(setCards.reduce((acc, c) => acc + ((c.price || 0) * (c.qty || 1)), 0).toFixed(2));
-                const existingMeta = state.startedSets.find((s) => s.id === item.setId);
-
-                updatedSets.push({
-                    id: item.setId,
-                    name: item.setName || `${item.setTitle || item.setId} (${item.setTotal || 120} cartes)`,
-                    setTitle: item.setTitle || (existingMeta ? existingMeta.setTitle : item.setId),
-                    setCode: item.setCode || String(item.setId).toUpperCase(),
-                    totalCards: item.setTotal || (existingMeta ? existingMeta.totalCards : 120),
-                    uniqueCards: uniqueNumbers,
-                    count: totalEx,
-                    value: setVal
-                });
-            });
-
-            state.startedSets = updatedSets;
-            recomputeEstimatedValueFromBinder();
-
-            const setsEl = document.getElementById('home-sets-count');
-            if (setsEl) setsEl.textContent = String(state.startedSets.length);
-
-            const listBadge = document.getElementById('tri-list-badge');
-            if (listBadge) listBadge.textContent = String(totalCopies);
-
-            renderCardTile();
-            renderValueTile();
-            saveAppStateToStorage();
+            if (qNEl) qNEl.textContent = String(state.triQtyNormal || 0);
+            if (qREl) qREl.textContent = String(card.hasReverse === false ? 0 : (state.triQtyReverse || 0));
         }
 
         async function validateTriCardAddition() {
@@ -1797,19 +1849,32 @@
             if (modal) modal.classList.remove('hidden');
         }
 
-        function setCloudConnectedState(accountLabel) {
+        function setCloudConnectedState(accountLabel, skipFirestorePush = false) {
             state.cloudAccount = accountLabel;
             const btnLabel = document.getElementById('cloud-btn-label');
             const subtitle = document.getElementById('cloud-status-subtitle');
             const logoutBtn = document.getElementById('cloud-logout-btn');
             if (btnLabel) btnLabel.textContent = accountLabel;
-            if (subtitle) subtitle.textContent = `Connecté en tant que ${accountLabel} • Cartes fusionnées`;
+            if (subtitle) {
+                subtitle.textContent = fbReady
+                    ? `Connecté en temps réel (${accountLabel}) • Sync Web & Android`
+                    : `Connecté (${accountLabel}) • Ajoute tes clés Firebase pour la sync multi-appareils`;
+            }
             if (logoutBtn) logoutBtn.classList.remove('hidden');
             saveAppStateToStorage();
+            if (!skipFirestorePush) pushStateToFirestore();
         }
 
-        function signOutCloudAccount() {
+        async function signOutCloudAccount() {
+            if (fbReady && fbAuth && fbAuth.currentUser) {
+                try {
+                    await fbAuth.signOut();
+                } catch (err) {
+                    console.warn('Déconnexion Firebase:', err);
+                }
+            }
             state.cloudAccount = null;
+            state.firebaseUid = null;
             const btnLabel = document.getElementById('cloud-btn-label');
             const subtitle = document.getElementById('cloud-status-subtitle');
             const logoutBtn = document.getElementById('cloud-logout-btn');
@@ -1864,11 +1929,28 @@
             }
         }
 
-        function signInWithGoogleDemo() {
+        async function signInWithGoogleDemo() {
+            if (fbReady && fbAuth && typeof firebase !== 'undefined') {
+                try {
+                    const provider = new firebase.auth.GoogleAuthProvider();
+                    const cred = await fbAuth.signInWithPopup(provider);
+                    const email = (cred && cred.user && cred.user.email) || 'Compte Google';
+                    rememberGoogleAccount(email);
+                    setCloudConnectedState(email, true);
+                    closeModal('modal-cloud');
+                    openInfoModal(
+                        'Compte Google connecté',
+                        `Connexion Firebase active avec ${email}. Ton stock est synchronisé entre Web et Android !`
+                    );
+                    return;
+                } catch (err) {
+                    console.warn('Popup Google Firebase repli sur sélecteur:', err);
+                }
+            }
             toggleGoogleAccountPicker(true);
         }
 
-        function confirmGoogleAccountSignIn(presetEmail = null) {
+        async function confirmGoogleAccountSignIn(presetEmail = null) {
             const inputEl = document.getElementById('google-email-input');
             const feedback = document.getElementById('cloud-auth-feedback');
             const email = (presetEmail || (inputEl ? inputEl.value : '')).trim();
@@ -1893,7 +1975,7 @@
             );
         }
 
-        function submitCloudAuth(mode) {
+        async function submitCloudAuth(mode) {
             const emailInput = document.getElementById('cloud-email-input');
             const passInput = document.getElementById('cloud-password-input');
             const feedback = document.getElementById('cloud-auth-feedback');
@@ -1912,6 +1994,29 @@
                 feedback.className = 'text-xs font-semibold text-amber-300';
                 feedback.textContent = 'Le mot de passe doit contenir au moins 6 caractères.';
                 return;
+            }
+
+            if (fbReady && fbAuth) {
+                try {
+                    feedback.className = 'text-xs font-semibold text-indigo-300';
+                    feedback.textContent = 'Connexion à Firebase en cours...';
+                    if (mode === 'register') {
+                        await fbAuth.createUserWithEmailAndPassword(email, password);
+                    } else {
+                        await fbAuth.signInWithEmailAndPassword(email, password);
+                    }
+                    setCloudConnectedState(email, true);
+                    closeModal('modal-cloud');
+                    openInfoModal(
+                        mode === 'register' ? 'Compte Cloud créé' : 'Connexion Cloud réussie',
+                        `Session Firebase active pour ${email}. Tes cartes sont synchronisées en temps réel entre Web et Android.`
+                    );
+                    return;
+                } catch (err) {
+                    feedback.className = 'text-xs font-semibold text-red-400';
+                    feedback.textContent = err && err.message ? err.message : 'Erreur d’authentification Firebase.';
+                    return;
+                }
             }
 
             setCloudConnectedState(email);
@@ -2091,10 +2196,14 @@
             const area = document.getElementById('radar-content-area');
             const friendSelect = document.getElementById('radar-friend-select');
             const friends = Array.isArray(state.followedFriends) ? state.followedFriends : [];
+            const selectedFriendCode = friendSelect ? friendSelect.value : 'all';
 
             if (friendSelect) {
                 friendSelect.innerHTML = `<option value="all">Tous mes amis suivis (${friends.length})</option>` +
-                    friends.map((f) => `<option value="${f.code}">${f.code}</option>`).join('');
+                    friends.map((f) => `<option value="${f.code}">${f.pseudo ? `${f.pseudo} (${f.code})` : f.code}</option>`).join('');
+                if (selectedFriendCode && Array.from(friendSelect.options).some((o) => o.value === selectedFriendCode)) {
+                    friendSelect.value = selectedFriendCode;
+                }
             }
 
             if (!area) return;
@@ -2114,15 +2223,47 @@
                 return;
             }
 
+            const { mineForThem, theirsForMe } = computeRadarMatches();
+            const rawMatches = state.radarTab === 'theirs' ? theirsForMe : mineForThem;
+            const activeFilter = friendSelect ? friendSelect.value : 'all';
+            const matches = activeFilter === 'all'
+                ? rawMatches
+                : rawMatches.filter((m) => m.friendCode === activeFilter);
+
+            if (matches.length === 0) {
+                area.innerHTML = `
+                    <div class="rounded-3xl bg-slate-900/50 border border-slate-800/80 p-6 text-center text-xs text-slate-400 font-semibold">
+                        Aucun doublon compatible trouvé pour le moment.
+                    </div>
+                `;
+                return;
+            }
+
             area.innerHTML = `
-                <div class="rounded-3xl bg-slate-900/50 border border-slate-800/80 p-6 text-center text-xs text-slate-400 font-semibold">
-                    Aucun doublon compatible trouvé pour le moment.
+                <div class="space-y-2.5">
+                    ${matches.map((m) => {
+                        const c = m.card;
+                        const titleText = c.cardName || String(c.name || '').split(' (')[0];
+                        const codePrefix = `${(c.setCode || String(c.setId || '')).toUpperCase()} ${c.formattedNum || `#${c.number}`}`;
+                        const variantText = c.variantLabel || (c.variant === 'reverse' ? 'Reverse' : 'Normal');
+                        return `
+                            <div class="rounded-2xl bg-slate-900/85 border border-cyan-500/30 p-3 flex items-center justify-between gap-2.5">
+                                <div class="min-w-0">
+                                    <div class="text-[11px] font-black text-cyan-300">${m.friendPseudo} • ${codePrefix}</div>
+                                    <div class="text-sm font-black text-white truncate">${titleText} <span class="text-xs font-bold text-slate-400">(${variantText})</span></div>
+                                </div>
+                                <span class="text-xs font-black text-amber-400 shrink-0">${formatEuro(c.price || 0)}</span>
+                            </div>
+                        `;
+                    }).join('')}
                 </div>
             `;
         }
 
         async function copyRadarSummary() {
-            const text = `Radar d'échange PokéStock (${state.friendCode}) — 0 doublon disponible.`;
+            const { mineForThem, theirsForMe } = computeRadarMatches();
+            const total = mineForThem.length + theirsForMe.length;
+            const text = `Radar d'échange PokéStock (${state.friendCode}) — ${total} échange(s) compatible(s).`;
             try {
                 if (navigator.clipboard && navigator.clipboard.writeText) {
                     await navigator.clipboard.writeText(text);
@@ -2166,6 +2307,7 @@
                 setTimeout(() => { label.textContent = 'OK'; }, 1200);
             }
             saveAppStateToStorage();
+            pushStateToFirestore();
         }
 
         async function copyFriendCode() {
@@ -2185,7 +2327,7 @@
             }
         }
 
-        function addFriendByCode() {
+        async function addFriendByCode() {
             const input = document.getElementById('add-friend-code-input');
             const feedback = document.getElementById('add-friend-feedback');
             if (!input || !feedback) return;
@@ -2205,23 +2347,53 @@
                 return;
             }
 
-            if (!state.followedFriends.some((f) => f.code === rawCode)) {
-                state.followedFriends.push({ code: rawCode });
+            let resolvedFriend = { code: rawCode };
+
+            if (fbReady && fbDb) {
+                try {
+                    const idxSnap = await getFriendCodeIndexRef(rawCode).get();
+                    if (idxSnap.exists) {
+                        const idxData = idxSnap.data() || {};
+                        resolvedFriend = {
+                            code: rawCode,
+                            uid: idxData.uid || null,
+                            pseudo: idxData.pseudo || rawCode,
+                            binderCards: []
+                        };
+                    }
+                } catch (err) {
+                    console.warn('Recherche Code Ami Firestore:', err);
+                }
+            }
+
+            const existingFriend = state.followedFriends.find((f) => f.code === rawCode);
+            if (!existingFriend) {
+                state.followedFriends.push(resolvedFriend);
+            } else if (resolvedFriend.uid) {
+                existingFriend.uid = resolvedFriend.uid;
+                existingFriend.pseudo = resolvedFriend.pseudo;
             }
 
             input.value = '';
             feedback.className = 'text-xs font-semibold text-emerald-400';
-            feedback.textContent = `Ami ${rawCode} ajouté à ta liste suivie.`;
+            feedback.textContent = resolvedFriend.uid
+                ? `Ami ${resolvedFriend.pseudo} (${rawCode}) connecté en temps réel !`
+                : `Ami ${rawCode} ajouté à ta liste suivie.`;
             updateFriendsCountUI();
             renderFriendsList();
+            refreshFriendRealtimeListeners();
             saveAppStateToStorage();
+            pushStateToFirestore();
         }
 
         function removeFollowedFriend(code) {
             state.followedFriends = state.followedFriends.filter((f) => f.code !== code);
             updateFriendsCountUI();
             renderFriendsList();
+            refreshFriendRealtimeListeners();
+            updateRadarBadgeCount();
             saveAppStateToStorage();
+            pushStateToFirestore();
         }
 
         function updateFriendsCountUI() {
@@ -2259,8 +2431,8 @@
                                     <i class="fa-solid fa-user"></i>
                                 </div>
                                 <div class="min-w-0">
-                                    <div class="text-xs sm:text-sm font-black text-white truncate">${friend.code}</div>
-                                    <div class="text-[11px] text-emerald-400 font-semibold">Synchronisé</div>
+                                    <div class="text-xs sm:text-sm font-black text-white truncate">${friend.pseudo ? `${friend.pseudo} (${friend.code})` : friend.code}</div>
+                                    <div class="text-[11px] text-emerald-400 font-semibold">${friend.uid ? 'Synchronisé Cloud' : 'Code enregistré'}</div>
                                 </div>
                             </div>
                             <button type="button" onclick="removeFollowedFriend('${friend.code}')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-red-950/70 border border-slate-700 hover:border-red-500/40 text-xs font-bold text-slate-300 hover:text-red-300 transition">
@@ -2634,6 +2806,7 @@
 
             recomputeEstimatedValueFromBinder();
             saveAppStateToStorage();
+            pushStateToFirestore();
             renderValueTile();
 
             const modalValue = document.getElementById('modal-value');
@@ -2845,6 +3018,7 @@
         if (iconEyeInit) {
             iconEyeInit.className = state.isValueHidden ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
         }
+        initFirebaseEngine();
         syncStockCountersAndSets();
         updateFriendsCountUI();
         syncLangBadges();
